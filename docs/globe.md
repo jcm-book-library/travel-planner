@@ -68,6 +68,18 @@ The years shown beside it come from all three.
 
 This replaces the earlier idea of entering pre-app travel as archived "past trips": ticking and pinning is faster, and needs nothing from the Companion.
 
+## Owner's asks from the mock-up round (14 Nov 26)
+- **Two looks:** a plain globe to show where I've been, and a realistic (satellite) one to explore.
+- **Zoom in comfortably:** small countries like Liechtenstein must show as real shapes, not dots.
+- **Tap a continent to focus on it:** e.g. tap Asia and the view fits all of Asia.
+- A clickable mock-up with made-up data was published as a claude.ai artifact (14 Nov 26). Defaults used: UN 193 for the %, countries + UNESCO + capitals + two sports lists, MapLibre globe, flags plus stickers.
+
+### What the mock-up taught us
+- **Country shapes:** coarse shapes (Natural Earth 1:50m) everywhere, detailed ones (1:10m) for Europe and micro-states, so borders line up when zoomed in. About 3.5 MB in the mock-up; the real app should cut that down (simplify, or vector tiles) before launch.
+- **Satellite:** the mock-up uses one NASA Blue Marble image (public domain), which goes blurry past country level. The real app would stream satellite tiles when zoomed in. Free options exist but each has terms (attribution, non-commercial, usage caps); choose one before building and flag any cost.
+- **Markers on a globe** must be hidden when they're on the far side; the app checks this itself.
+- At world view, a tap zooms to that continent; closer in, a tap opens the country.
+
 ## Globe technology (options)
 | Option | Look | Trade-off |
 |---|---|---|
