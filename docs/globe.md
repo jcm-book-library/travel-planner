@@ -1,0 +1,85 @@
+# The globe (PROPOSAL, 14 Nov 26)
+
+> **Status: idea, waiting for the owner's answers.** Plan only. Nothing built.
+
+## The idea (owner, 14 Nov 26)
+A crisp, clean globe that:
+- colours in the countries I've visited
+- puts flags and/or stickers on places I've been: cities, towns, UNESCO sites, sporting venues and so on
+- shows data: where I've been, the % of things seen, wishlists
+- could be the **first** thing the app does, with the planner added after.
+
+## Recommendation: the globe is the Planner's home screen, built first
+- **Same app, not a third one.** The globe uses the same data as the lifetime log and the wishlist (ideas with pins). A separate app would mean three apps on one database, more copied code, and another sign-in on iPhone.
+- **Build it first.** It's the part with the fewest links to the Companion: it only **reads** the shared tables, so the Companion's progress can't block it.
+- **Bottom nav (proposed):** Globe · Ideas · Trips · Stats.
+
+## How it works
+
+### Three kinds of data
+| What | Where it lives | Examples |
+|---|---|---|
+| **Lists** (public reference data) | JSON files in the repo, loaded by the app | Countries, UNESCO World Heritage sites, capital cities, F1 circuits, Olympic host cities |
+| **My places** (anywhere I've been, trip or not) | `log_places` table (planner-only) | "Hội An, 2014", a town on a road trip |
+| **Ticks** (my progress against a list) | `marks` table (planner-only) | UNESCO site seen in 2019; Wimbledon on the wishlist |
+
+Trip visits recorded in the Companion appear on the globe automatically.
+
+### A country counts as visited when any of these is true
+- I ticked it on the countries list
+- one of my places is in it
+- a visit on one of my trips is in it.
+
+The years shown beside it come from all three.
+
+### Wishlist on the globe
+- Ticks marked `want`, plus ideas with a pin. Shown as outline pins; places I've been show as filled flags or stickers.
+
+### Stats
+- Countries: count and % of the chosen country list, per continent.
+- Each list: % seen (e.g. UNESCO 34 / 1,2xx).
+- Wishlist counts; years with the most new places.
+
+## Planner-only tables (sketch)
+
+### `log_places`
+| Column | Type | Notes |
+|---|---|---|
+| `id`, `owner_id` | uuid | Private to the owner (RLS) |
+| `name` | text | "Riga" |
+| `kind` | text | `city`, `town`, `site`, `venue`, `nature`, `other` → which sticker |
+| `country_code` | char(2) | Filled from the pin |
+| `lat`, `lng` | double | Rough pin |
+| `years` | int[] | Years visited, e.g. `{2014, 2027}` |
+| `list_ref` | text | Optional link to a list item, e.g. `unesco:852` |
+| `note` | text | |
+| standard audit columns | | `created_at`, `updated_at`, `updated_by`, `deleted_at` |
+
+### `marks`
+| Column | Type | Notes |
+|---|---|---|
+| `id`, `owner_id` | uuid | Private to the owner |
+| `list_id` | text | `countries`, `unesco`, `capitals`, `f1-circuits` ... |
+| `item_id` | text | The item's id inside that list |
+| `state` | text | `been` or `want` |
+| `years` | int[] | |
+| `note` | text | |
+| standard audit columns | | One live mark per owner + list + item |
+
+This replaces the earlier idea of entering pre-app travel as archived "past trips": ticking and pinning is faster, and needs nothing from the Companion.
+
+## Globe technology (options)
+| Option | Look | Trade-off |
+|---|---|---|
+| **A. MapLibre GL JS globe (recommended)** | Clean vector globe that zooms smoothly down to city level | One library for the globe **and** the corkboard. No map tiles needed for the zoomed-out globe (country shapes are bundled); tiles only when zoomed in. Free, open source |
+| B. D3 orthographic globe | Very crisp, minimal, drag to spin | Lightest and prettiest flat style, but no zooming to towns; the corkboard would need a second library |
+| C. three.js globe (globe.gl) | 3D, glowing, spinning | Most "wow", heaviest on the phone, weakest for zooming in and tapping small places |
+
+## Data sources (all free)
+- **Country shapes:** Natural Earth (public domain).
+- **UNESCO sites, capitals, sports venues:** built once from Wikidata (CC0, free to reuse) in a Claude session and saved as JSON in the repo. The public lists are fine in a public repo; my ticks are not (they live in Supabase).
+- **Flags:** an open-licence SVG flag set (e.g. `flag-icons`, MIT). Emoji flags don't show on every device.
+- **Stickers:** our own simple icons. Don't use the official UNESCO emblem (its use is restricted).
+
+## Things to decide
+See the planning reply of 14 Nov 26: which country list counts for the %, which lists come first, the globe style, and whether to rename the app.

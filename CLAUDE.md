@@ -90,6 +90,8 @@ travel-planner/
 ```
 
 ## Phase plan (proposed)
+> **14 Nov 26 — new idea under discussion:** a globe as the home screen, built first. See `docs/globe.md`. If approved, it becomes step 1 below and the lifetime log folds into it.
+
 **Now to mid-Jan 27: plan only.** Change requests into travel-app (`supabase/requests/for-travel-app.md`); agree the data model.
 
 **After the Companion freeze (start date to be agreed):**

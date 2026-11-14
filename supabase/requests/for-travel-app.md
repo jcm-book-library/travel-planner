@@ -1,4 +1,6 @@
-# Change requests from travel-planner to travel-app (26 Oct 26)
+# Change requests from travel-planner to travel-app (26 Oct 26, updated 14 Nov 26)
+
+> **14 Nov 26 update:** travel-app's `0001_core.sql` (branch `claude/sleepy-mendel-ckj897`) was written before these requests. Still missing: `trips.status` has no `draft` (CR-04); `visits` has no `country_code` (CR-02); `cities` has `tz not null` (needs to be optional while draft). **Use the existing `cities` table instead of a new `trip_stops` (CR-06 becomes: add `country_code`, make `tz` optional).** `ideas` and user-owned `places` are already in 0001 using a live-link model (`shared_trip_id`); the owner will choose between that and copy-on-share before the Planner is built, so leave them as they are for now. If 0001 is already applied in Supabase, put these in `0002` instead of editing 0001.
 
 **For the travel-app session:** please fold these into the Companion's data model **before the owner approves it**, so no migration is needed close to the trip. The Planner never creates migrations for shared tables. Background: `travel-planner/docs/data-model.md`.
 
