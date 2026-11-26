@@ -2,6 +2,8 @@
 
 > **DRAFT (26 Oct 26). PLAN ONLY.** No building in this repo until the Travel Companion's Phase 1 is frozen (mid-Jan 27) **and** the owner approves the data model in `docs/data-model.md`. Lines marked **(proposed)** are not decided yet.
 
+**No Google Sheets.** All data lives in Supabase; HOUSE-RULES section 1 (Sheet safety) doesn't apply here.
+
 **Read the house rules first:** [HOUSE-RULES.md](https://github.com/jcm-book-library/control-room/blob/main/HOUSE-RULES.md) (plain text: https://raw.githubusercontent.com/jcm-book-library/control-room/main/HOUSE-RULES.md). Then read the Companion's notes: [travel-app/CLAUDE.md](https://github.com/jcm-book-library/travel-app/blob/main/CLAUDE.md). Where this file is more specific, it wins. The charter is `project.json`.
 
 ## What this is
@@ -38,7 +40,8 @@
 
 ## Shared database rules
 - **travel-app owns all migrations for shared tables** (`trips`, `trip_members`, `places`, `visits`, itinerary tables). Never create or change them from here. Write a change request in `supabase/requests/` and the owner applies it via travel-app.
-- **Planner-only tables:** `ideas`, `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_ideas.sql`, ...) (proposed).
+- **Planner-only tables:** the globe tables (`lists`, `list_items`, `log_places`, `marks`, view `my_countries`), `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_globe.sql`, ...), run in the Supabase SQL editor **after** travel-app's migrations. (`ideas` was created by travel-app's `0001_core.sql`, so changes to it go through a change request.)
+- Test SQL on a throwaway local Postgres with travel-app's migrations applied first, including a two-user RLS check, before asking the owner to run it.
 - The Planner may write to shared tables only for: **draft** trips (and their `trip_stops` and `places`), hand-over (`draft` → `active`), and visits on **archived past trips** (backfill). Once a trip is active, the Companion owns it.
 - Same rules as the Companion: RLS on every table, uuid ids made on the phone, `created_at`, `updated_at`, `updated_by`, `deleted_at` on every row, soft deletes, last write wins.
 - **Ideas are private.** RLS: only the owner can see their ideas. Sharing copies an idea into a trip; it never exposes the idea row.
@@ -90,7 +93,7 @@ travel-planner/
 ```
 
 ## Phase plan (proposed)
-> **14 Nov 26 — new idea under discussion:** a globe as the home screen, built first. See `docs/globe.md`. If approved, it becomes step 1 below and the lifetime log folds into it.
+> **26 Nov 26:** the globe (plain + satellite) is the home screen and is built first; the lifetime log folds into it. All its data is in Supabase. See `docs/globe.md`. Steps below still to be renumbered once the data model is approved.
 
 **Now to mid-Jan 27: plan only.** Change requests into travel-app (`supabase/requests/for-travel-app.md`); agree the data model.
 
