@@ -1,6 +1,6 @@
 # Travel Planner: notes for Claude
 
-> **DRAFT (26 Oct 26). PLAN ONLY.** No building in this repo until the Travel Companion's Phase 1 is frozen (mid-Jan 27) **and** the owner approves the data model in `docs/data-model.md`. Lines marked **(proposed)** are not decided yet.
+> **PLAN ONLY until the owner says "go".** Track changed on 27 Nov 26: the Planner is now the main app and no longer waits for the Companion's freeze. Building starts only when the owner explicitly approves scaffolding and the data model (`docs/data-model.md`, `docs/globe.md`, `supabase/planner/`). Lines marked **(proposed)** are not decided yet.
 
 **No Google Sheets.** All data lives in Supabase; HOUSE-RULES section 1 (Sheet safety) doesn't apply here.
 
@@ -14,9 +14,10 @@
 - **Split:** the Companion records visits day by day on a trip; the Planner shows the lifetime view across all trips.
 - **Out of scope:** bookings, money tracking, photos.
 
-## The Companion comes first
-- Companion Phase 1 must be done by mid-Jan 27; departure Feb 27. If work here would slow it down, stop and say so.
-- The only urgent Planner work before the freeze is getting the **change requests** (below) into the Companion's schema.
+## Priorities (changed 27 Nov 26)
+- **The Planner comes first.** The owner wants it running soon, mainly to **record things**: notes (restaurants, things to do, places, links) and where they've been.
+- The Companion (`travel-app`) gets a basic shell before the Feb 27 trip and is then built day by day while travelling.
+- The shared database still follows travel-app's migrations 0001 and 0002 (already written); run them first.
 
 ## Owner's answers (26 Oct 26)
 - Trips are built in the Planner; all ideas start here.
@@ -40,11 +41,11 @@
 
 ## Shared database rules
 - **travel-app owns all migrations for shared tables** (`trips`, `trip_members`, `places`, `visits`, itinerary tables). Never create or change them from here. Write a change request in `supabase/requests/` and the owner applies it via travel-app.
-- **Planner-only tables:** the globe tables (`lists`, `list_items`, `log_places`, `marks`, view `my_countries`), `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_globe.sql`, ...), run in the Supabase SQL editor **after** travel-app's migrations. (`ideas` was created by travel-app's `0001_core.sql`, so changes to it go through a change request.)
+- **Planner-only tables:** the globe tables (`lists`, `list_items`, `log_places`, `marks`, view `my_countries`), `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_globe.sql`, ...), run in the Supabase SQL editor **after** travel-app's migrations. (`ideas` was created by travel-app's `0001_core.sql` but is reserved for the Planner; from 27 Nov 26 the Planner owns its changes, e.g. `P002_notes.sql`.)
 - Test SQL on a throwaway local Postgres with travel-app's migrations applied first, including a two-user RLS check, before asking the owner to run it.
 - The Planner may write to shared tables only for: **draft** trips (and their `trip_stops` and `places`), hand-over (`draft` → `active`), and visits on **archived past trips** (backfill). Once a trip is active, the Companion owns it.
 - Same rules as the Companion: RLS on every table, uuid ids made on the phone, `created_at`, `updated_at`, `updated_by`, `deleted_at` on every row, soft deletes, last write wins.
-- **Ideas are private.** RLS: only the owner can see their ideas. Sharing copies an idea into a trip; it never exposes the idea row.
+- **Notes (`ideas`) are private** unless shared to a trip with `shared_trip_id`; then members of that trip can read them (travel-app's 0001 design, accepted 27 Nov 26 instead of copy-on-share). Kinds: note, restaurant, activity, place, destination, link. Only a title is required; a pin can be added later and then the note shows on the globe.
 - The Supabase URL and anon key come from build settings (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), so a private copy can point at a different project. The service-role key never goes in the repo or the app.
 - **Free tier watch:** 500 MB database, projects pause after 7 days unused. Flag anything that could need a paid plan.
 
