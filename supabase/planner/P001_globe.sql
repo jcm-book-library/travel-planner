@@ -159,7 +159,7 @@ select h.country_code,
 
 -- ------------------------------------------------------ built-in lists
 -- Rows only; the items are loaded from seed files (supabase/planner/seed/*.sql),
--- generated from public data in a Claude session.
+-- generated from public data by a script.
 
 insert into lists (id, name, description, source, sort) values
   ('countries',   'Countries',              'UN member states (193), plus other territories shown but not counted', 'Natural Earth + UN list', 1),

@@ -16,7 +16,8 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
 2. **Authentication** → **Sign In / Providers**: turn **off** "Allow new users to sign up". (Only people you add can sign in. Add your sister the same way later.)
 3. **Authentication** → **Emails** (or **Email Templates**) → **Magic Link**. Replace the message body with:
    `Your Travel Planner code is {{ .Token }}. It expires in 1 hour.`
-   Set the subject to `Your sign-in code`. Click **Save**. (This makes the email carry a 6-digit code instead of a link.)
+   Set the subject to `Your sign-in code`. Click **Save**. (This makes the email carry a code instead of a link.)
+4. **Authentication** → **Sign In / Providers** → **Email**: if there's an **Email OTP Length** setting, set it to **6**. Click **Save**.
 
 ## C. Connect the app (about 5 minutes)
 1. In Supabase: **Project Settings** → **API Keys**. Copy the **publishable** key (it may be called **anon** under "Legacy API keys"). Never copy the **secret** or **service_role** key.
