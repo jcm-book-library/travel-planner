@@ -1,0 +1,38 @@
+# Setting up the Planner (owner's checklist)
+
+Do these once. Each step says where to click. Screen names in Supabase sometimes change slightly; if a name doesn't match, look for the closest one.
+
+## A. Create the database (about 10 minutes)
+1. Go to **supabase.com** and sign in.
+2. Click **New project**. Name: `travel`. Region: **Sydney**. Click **Generate a password** and save it in your password manager. Click **Create new project** and wait about 2 minutes.
+3. Left menu → **SQL Editor** → **New query**. For each file below, in this order: open it, click **Copy raw file** (two-squares icon, top right of the file), paste into the editor, click **Run**, and check it says "Success". Then clear the editor for the next one.
+   1. travel-app `supabase/migrations/0001_core.sql`
+   2. travel-app `supabase/migrations/0002_planner_requests.sql`
+   3. travel-planner `supabase/planner/P001_globe.sql`
+   4. travel-planner `supabase/planner/P002_notes.sql`
+
+## B. Sign-in settings (about 5 minutes)
+1. Left menu → **Authentication** → **Users** → **Add user** → **Create new user**. Type your email, any long password (you won't use it), tick **Auto Confirm User**, click **Create user**.
+2. **Authentication** → **Sign In / Providers**: turn **off** "Allow new users to sign up". (Only people you add can sign in. Add your sister the same way later.)
+3. **Authentication** → **Emails** (or **Email Templates**) → **Magic Link**. Replace the message body with:
+   `Your Travel Planner code is {{ .Token }}. It expires in 1 hour.`
+   Set the subject to `Your sign-in code`. Click **Save**. (This makes the email carry a code instead of a link.)
+4. **Authentication** → **Sign In / Providers** → **Email**: if there's an **Email OTP Length** setting, set it to **6**. Click **Save**.
+
+## C. Connect the app (about 5 minutes)
+1. In Supabase: **Project Settings** → **API Keys**. Copy the **publishable** key (it may be called **anon** under "Legacy API keys"). Never copy the **secret** or **service_role** key.
+2. In Supabase: **Project Settings** → **Data API** (or click **Connect** at the top). Copy the **Project URL** (looks like `https://abcd1234.supabase.co`).
+3. In GitHub, open **jcm-book-library/travel-planner** → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab → **New repository variable**:
+   - Name `VITE_SUPABASE_URL`, value: the Project URL.
+   - Name `VITE_SUPABASE_ANON_KEY`, value: the publishable key.
+   (They're public by design; your data is protected by the database's privacy rules.)
+4. Still in GitHub **Settings** → **Pages** → under **Build and deployment**, set **Source** to **GitHub Actions**.
+
+## D. Put it on your phone (after the first pull request is merged)
+1. On your iPhone, open **Safari** and go to `https://jcm-book-library.github.io/travel-planner/`.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Open it from the home screen, type your email, tap **Send code**, type the 6-digit code from the email.
+
+## Things to know
+- The free database **pauses after 7 days unused**. If the app says it can't connect, open supabase.com, open the project, and click **Restore**. (A keep-awake job can come later.)
+- The free email sender only allows a few codes per hour. You stay signed in, so this rarely matters.

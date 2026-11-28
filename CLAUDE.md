@@ -1,6 +1,8 @@
 # Travel Planner: notes for Claude
 
-> **DRAFT (26 Oct 26). PLAN ONLY.** No building in this repo until the Travel Companion's Phase 1 is frozen (mid-Jan 27) **and** the owner approves the data model in `docs/data-model.md`. Lines marked **(proposed)** are not decided yet.
+> **BUILDING (owner said "go, notes first" on 28 Nov 26).** The data model (`docs/data-model.md`, `docs/globe.md`, `supabase/planner/P001`, `P002`) and scaffolding are approved. Lines marked **(proposed)** are still open.
+
+**No Google Sheets.** All data lives in Supabase; HOUSE-RULES section 1 (Sheet safety) doesn't apply here.
 
 **Read the house rules first:** [HOUSE-RULES.md](https://github.com/jcm-book-library/control-room/blob/main/HOUSE-RULES.md) (plain text: https://raw.githubusercontent.com/jcm-book-library/control-room/main/HOUSE-RULES.md). Then read the Companion's notes: [travel-app/CLAUDE.md](https://github.com/jcm-book-library/travel-app/blob/main/CLAUDE.md). Where this file is more specific, it wins. The charter is `project.json`.
 
@@ -12,9 +14,10 @@
 - **Split:** the Companion records visits day by day on a trip; the Planner shows the lifetime view across all trips.
 - **Out of scope:** bookings, money tracking, photos.
 
-## The Companion comes first
-- Companion Phase 1 must be done by mid-Jan 27; departure Feb 27. If work here would slow it down, stop and say so.
-- The only urgent Planner work before the freeze is getting the **change requests** (below) into the Companion's schema.
+## Priorities (changed 27 Nov 26)
+- **The Planner comes first.** The owner wants it running soon, mainly to **record things**: notes (restaurants, things to do, places, links) and where they've been.
+- The Companion (`travel-app`) gets a basic shell before the Feb 27 trip and is then built day by day while travelling.
+- The shared database still follows travel-app's migrations 0001 and 0002 (already written); run them first.
 
 ## Owner's answers (26 Oct 26)
 - Trips are built in the Planner; all ideas start here.
@@ -24,7 +27,7 @@
 - Lifetime log: map first, then countries, then cities, years beside each.
 - Past travel will be logged as archived "past trips".
 
-## Stack (proposed: same as the Companion, minus the offline database)
+## Stack (approved 28 Nov 26: same as the Companion, minus the offline database)
 - Vite + React + TypeScript, `vite-plugin-pwa` for install and an offline app shell.
 - Supabase JS for sign-in and data. **No Dexie in v1:** the Planner is online-only and says so when offline, except **adding an idea**, which waits in a small queue (`tp_outbox`) and sends when back online (proposed).
 - Same map library and tile provider as the Companion. Pins are dropped by tapping the map; one reverse look-up per pin fills the label and country (e.g. Nominatim, within its usage policy: no search-as-you-type).
@@ -38,10 +41,11 @@
 
 ## Shared database rules
 - **travel-app owns all migrations for shared tables** (`trips`, `trip_members`, `places`, `visits`, itinerary tables). Never create or change them from here. Write a change request in `supabase/requests/` and the owner applies it via travel-app.
-- **Planner-only tables:** `ideas`, `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_ideas.sql`, ...) (proposed).
+- **Planner-only tables:** the globe tables (`lists`, `list_items`, `log_places`, `marks`, view `my_countries`), `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_globe.sql`, ...), run in the Supabase SQL editor **after** travel-app's migrations. (`ideas` was created by travel-app's `0001_core.sql` but is reserved for the Planner; from 27 Nov 26 the Planner owns its changes, e.g. `P002_notes.sql`.)
+- Test SQL on a throwaway local Postgres with travel-app's migrations applied first, including a two-user RLS check, before asking the owner to run it.
 - The Planner may write to shared tables only for: **draft** trips (and their `trip_stops` and `places`), hand-over (`draft` → `active`), and visits on **archived past trips** (backfill). Once a trip is active, the Companion owns it.
 - Same rules as the Companion: RLS on every table, uuid ids made on the phone, `created_at`, `updated_at`, `updated_by`, `deleted_at` on every row, soft deletes, last write wins.
-- **Ideas are private.** RLS: only the owner can see their ideas. Sharing copies an idea into a trip; it never exposes the idea row.
+- **Notes (`ideas`) are private** unless shared to a trip with `shared_trip_id`; then members of that trip can read them (travel-app's 0001 design, accepted 27 Nov 26 instead of copy-on-share). Kinds: note, restaurant, activity, place, destination, link. Only a title is required; a pin can be added later and then the note shows on the globe.
 - The Supabase URL and anon key come from build settings (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), so a private copy can point at a different project. The service-role key never goes in the repo or the app.
 - **Free tier watch:** 500 MB database, projects pause after 7 days unused. Flag anything that could need a paid plan.
 
@@ -69,19 +73,18 @@ travel-planner/
   public/                 manifest.webmanifest, icons/
   src/
     main.tsx
-    app/                  routes, layout, bottom nav (Ideas, Trips, Map, Log)
+    app/                  routes, layout, bottom nav (Globe, Notes, Trips, Stats)
     features/
       auth/               email-code sign-in (copied from travel-app)
-      ideas/              inbox, list, filters, tags, idea editor
-      capture/            quick add, paste a link, offline outbox
+      notes/              notes (table `ideas`): list, filters, editor, quick add, offline outbox
+      globe/              globe (plain + satellite), country ticks, my places
+      stats/              lists and % progress
       trips/              draft trips, corkboard (stops + string), hand-over
-      map/                shared map pieces (pins, strings, borders)
-      log/                lifetime log: map, countries, cities, years; past trips
     lib/                  supabase.ts, types.ts, dates.ts, geo.ts
     components/           shared UI
     styles/tokens.css     house look tokens (copied from travel-app)
   supabase/
-    planner/              P001_ideas.sql, ... (planner-only tables)
+    planner/              P001_globe.sql, P002_notes.sql, ... (planner-only tables)
     requests/             for-travel-app.md: change requests for travel-app
     seed.sql              made-up demo ideas
   docs/data-model.md
@@ -90,16 +93,14 @@ travel-planner/
 ```
 
 ## Phase plan (proposed)
-> **14 Nov 26 — new idea under discussion:** a globe as the home screen, built first. See `docs/globe.md`. If approved, it becomes step 1 below and the lifetime log folds into it.
+**Order agreed 28 Nov 26 (notes first):**
+1. **Shell:** installable PWA, bottom nav (Globe, Notes, Trips, Stats), email-code sign-in, GitHub Pages deploy.
+2. **Notes:** quick add (title only; works offline via `tp_outbox`), list with filters (kind, country, tag, status), edit, star.
+3. **Globe:** plain + satellite (EOX), countries coloured from `my_countries`, tick countries, drop pins for places I've been (`log_places`), notes with pins shown.
+4. **Lists and stats:** built-in lists seeded from public data (countries, UNESCO, capitals, Grand Slams, F1), ticks, % per list.
+5. **Trips:** corkboard draft trips (cities + string), hand-over to the Companion.
 
-**Now to mid-Jan 27: plan only.** Change requests into travel-app (`supabase/requests/for-travel-app.md`); agree the data model.
-
-**After the Companion freeze (start date to be agreed):**
-1. Shell: install as PWA, sign in, empty Ideas screen.
-2. Ideas: quick add (works offline), list, edit, tags, status, star.
-3. Corkboard: draft trip, drop pins (stops), string between them, reorder, drop ideas onto stops.
-4. Hand over: draft → active, opens in the Companion.
-5. Lifetime log: map, countries, cities, years; enter past trips.
+The globe is the home tab from step 3; until then the app opens on Notes.
 
 **Phase 2 (only once the above is in use):** detailed day-by-day planning in the Planner (timed items, using the Companion's item rules), free strings between any pins, link previews, iOS Shortcut "Save to Planner".
 
