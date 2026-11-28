@@ -1,6 +1,6 @@
 # Travel Planner: notes for Claude
 
-> **PLAN ONLY until the owner says "go".** Track changed on 27 Nov 26: the Planner is now the main app and no longer waits for the Companion's freeze. Building starts only when the owner explicitly approves scaffolding and the data model (`docs/data-model.md`, `docs/globe.md`, `supabase/planner/`). Lines marked **(proposed)** are not decided yet.
+> **BUILDING (owner said "go, notes first" on 28 Nov 26).** The data model (`docs/data-model.md`, `docs/globe.md`, `supabase/planner/P001`, `P002`) and scaffolding are approved. Lines marked **(proposed)** are still open.
 
 **No Google Sheets.** All data lives in Supabase; HOUSE-RULES section 1 (Sheet safety) doesn't apply here.
 
@@ -27,7 +27,7 @@
 - Lifetime log: map first, then countries, then cities, years beside each.
 - Past travel will be logged as archived "past trips".
 
-## Stack (proposed: same as the Companion, minus the offline database)
+## Stack (approved 28 Nov 26: same as the Companion, minus the offline database)
 - Vite + React + TypeScript, `vite-plugin-pwa` for install and an offline app shell.
 - Supabase JS for sign-in and data. **No Dexie in v1:** the Planner is online-only and says so when offline, except **adding an idea**, which waits in a small queue (`tp_outbox`) and sends when back online (proposed).
 - Same map library and tile provider as the Companion. Pins are dropped by tapping the map; one reverse look-up per pin fills the label and country (e.g. Nominatim, within its usage policy: no search-as-you-type).
@@ -73,19 +73,18 @@ travel-planner/
   public/                 manifest.webmanifest, icons/
   src/
     main.tsx
-    app/                  routes, layout, bottom nav (Ideas, Trips, Map, Log)
+    app/                  routes, layout, bottom nav (Globe, Notes, Trips, Stats)
     features/
       auth/               email-code sign-in (copied from travel-app)
-      ideas/              inbox, list, filters, tags, idea editor
-      capture/            quick add, paste a link, offline outbox
+      notes/              notes (table `ideas`): list, filters, editor, quick add, offline outbox
+      globe/              globe (plain + satellite), country ticks, my places
+      stats/              lists and % progress
       trips/              draft trips, corkboard (stops + string), hand-over
-      map/                shared map pieces (pins, strings, borders)
-      log/                lifetime log: map, countries, cities, years; past trips
     lib/                  supabase.ts, types.ts, dates.ts, geo.ts
     components/           shared UI
     styles/tokens.css     house look tokens (copied from travel-app)
   supabase/
-    planner/              P001_ideas.sql, ... (planner-only tables)
+    planner/              P001_globe.sql, P002_notes.sql, ... (planner-only tables)
     requests/             for-travel-app.md: change requests for travel-app
     seed.sql              made-up demo ideas
   docs/data-model.md
@@ -94,16 +93,14 @@ travel-planner/
 ```
 
 ## Phase plan (proposed)
-> **26 Nov 26:** the globe (plain + satellite) is the home screen and is built first; the lifetime log folds into it. All its data is in Supabase. See `docs/globe.md`. Steps below still to be renumbered once the data model is approved.
+**Order agreed 28 Nov 26 (notes first):**
+1. **Shell:** installable PWA, bottom nav (Globe, Notes, Trips, Stats), email-code sign-in, GitHub Pages deploy.
+2. **Notes:** quick add (title only; works offline via `tp_outbox`), list with filters (kind, country, tag, status), edit, star.
+3. **Globe:** plain + satellite (EOX), countries coloured from `my_countries`, tick countries, drop pins for places I've been (`log_places`), notes with pins shown.
+4. **Lists and stats:** built-in lists seeded from public data (countries, UNESCO, capitals, Grand Slams, F1), ticks, % per list.
+5. **Trips:** corkboard draft trips (cities + string), hand-over to the Companion.
 
-**Now to mid-Jan 27: plan only.** Change requests into travel-app (`supabase/requests/for-travel-app.md`); agree the data model.
-
-**After the Companion freeze (start date to be agreed):**
-1. Shell: install as PWA, sign in, empty Ideas screen.
-2. Ideas: quick add (works offline), list, edit, tags, status, star.
-3. Corkboard: draft trip, drop pins (stops), string between them, reorder, drop ideas onto stops.
-4. Hand over: draft → active, opens in the Companion.
-5. Lifetime log: map, countries, cities, years; enter past trips.
+The globe is the home tab from step 3; until then the app opens on Notes.
 
 **Phase 2 (only once the above is in use):** detailed day-by-day planning in the Planner (timed items, using the Companion's item rules), free strings between any pins, link previews, iOS Shortcut "Save to Planner".
 
