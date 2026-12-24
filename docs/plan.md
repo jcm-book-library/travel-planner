@@ -47,6 +47,10 @@ Three lists, the same way as the owner's other apps:
 - Older trips have no photo data, so "about 1995, with family" must be a complete entry.
 - A memory is free text first. People, animals and so on are optional tags on it, so Insights can count them without a long form to fill in.
 
+### Order for filling it in (Owner)
+1. Tick the countries first, so the map feels alive. The app does this now.
+2. Then towns, sites and the rest.
+
 ### Still to work through
 1. **February trip:** the Companion was meant to have a basic version for it. What must work by then, and in which app?
 2. **Insights:** which stories are worth telling? Start from a few real memories and see what they have in common.
@@ -60,6 +64,7 @@ Three lists, the same way as the owner's other apps:
 - **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
 
 ## Refinement
+- **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.
 - **Layout, iPhone Safari** (Owner, 24 Dec 26): in a browser tab the bottom menu covers most of the Globe buttons. Fine from the home screen, so low priority.
 - Pin look-ups can give a name broader than the town, such as a municipality.
 - Tag and status filter chips for notes.
