@@ -36,7 +36,7 @@
 - Packages pinned to exact versions. GitHub Pages built by a GitHub Action from `main`, published at `/travel-planner/`.
 
 ## Shared code with the Companion
-- Copied, not linked, in v1: `lib/supabase.ts`, the email-code sign-in, `styles/tokens.css`, date and time helpers, shared-table types. Each copied file starts with a comment naming its source in `travel-app`.
+- Copied, not linked, in v1: `lib/supabase.ts`, the sign-in, `styles/tokens.css`, date and time helpers, shared-table types. Each copied file starts with a comment naming its source in `travel-app`.
 - Fix shared bugs in `travel-app` first, then copy across.
 
 ## Shared database rules
@@ -75,7 +75,7 @@ travel-planner/
     main.tsx
     app/                  routes, layout, bottom nav (Globe, Notes, Trips, Stats)
     features/
-      auth/               email-code sign-in (copied from travel-app)
+      auth/               email + password sign-in (owner's choice, 24 Dec 26: Supabase locks the code email behind custom SMTP)
       notes/              notes (table `ideas`): list, filters, editor, quick add, offline outbox
       globe/              globe (plain + satellite), country ticks, my places
       stats/              lists and % progress
@@ -94,7 +94,7 @@ travel-planner/
 
 ## Phase plan (proposed)
 **Order agreed 28 Nov 26 (notes first):**
-1. **Shell:** installable PWA, bottom nav (Globe, Notes, Trips, Stats), email-code sign-in, GitHub Pages deploy.
+1. **Shell:** installable PWA, bottom nav (Globe, Notes, Trips, Stats), email + password sign-in (accounts added by the owner only), GitHub Pages deploy. **Done.**
 2. **Notes:** quick add (title only; works offline via `tp_outbox`), list with filters (kind, country, tag, status), edit, star.
 3. **Globe:** plain + satellite (EOX), countries coloured from `my_countries`, tick countries, drop pins for places I've been (`log_places`), notes with pins shown.
 4. **Lists and stats:** built-in lists seeded from public data (countries, UNESCO, capitals, Grand Slams, F1), ticks, % per list.

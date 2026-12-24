@@ -250,3 +250,7 @@ label {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+.small {
+  font-size: 0.85rem;
+}
