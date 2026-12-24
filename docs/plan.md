@@ -50,7 +50,7 @@ Three lists, the same way as the owner's other apps:
 ### Scotland, Wales, England and Northern Ireland (Owner, built 24 Dec 26)
 - Each is its own country to tick and colour: they feel really different, and London isn't Scotland. All four count in the main number; the UN 193 % counts the UK once.
 - Hong Kong and Macau are destinations of their own, counted as territories.
-- Suggested, not confirmed: the Vatican, Palestine, Kosovo and Taiwan count as countries in the main number, not territories.
+- The Vatican, Palestine, Kosovo and Taiwan count as countries in the main number, not territories.
 
 ### Order for filling it in (Owner)
 1. Tick the countries first, so the map feels alive. The app does this now.
@@ -67,6 +67,7 @@ Three lists, the same way as the owner's other apps:
 
 ## Shiny Things
 - **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
+- **Places with their own identity** (parked by the owner, 24 Dec 26: too big a rabbit hole for now): regions such as Catalonia or Hawaii that feel like somewhere of their own.
 
 ## Refinement
 - **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.
