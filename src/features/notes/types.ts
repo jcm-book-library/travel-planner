@@ -37,5 +37,5 @@ export interface NewNote {
 }
 
 export type NotePatch = Partial<
-  Pick<Note, 'title' | 'kind' | 'notes' | 'url' | 'tags' | 'country_code' | 'place_label' | 'status' | 'starred'>
+  Pick<Note, 'title' | 'kind' | 'notes' | 'url' | 'tags' | 'lat' | 'lng' | 'country_code' | 'place_label' | 'status' | 'starred'>
 >

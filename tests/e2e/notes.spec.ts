@@ -24,7 +24,7 @@ for (const size of sizes) {
       test.use({ viewport: { width: size.width, height: size.height }, colorScheme: scheme })
 
       test('add, edit, star, filter and search', async ({ page }) => {
-        await page.goto('./')
+        await page.goto('./#/notes')
         const field = page.getByRole('textbox', { name: 'Add a note' })
         for (const title of ['Made-up noodle bar', 'Pretend kayak trip', 'Invented lookout']) {
           await field.fill(title)
@@ -66,7 +66,7 @@ for (const size of sizes) {
       })
 
       test('a long list ends above the quick add bar; offline adds wait', async ({ page, context }) => {
-        await page.goto('./')
+        await page.goto('./#/notes')
         const field = page.getByRole('textbox', { name: 'Add a note' })
         for (let i = 1; i <= 12; i++) {
           await field.fill(`Imaginary stop ${i} ${'with a long name '.repeat(i === 1 ? 12 : 0)}`)

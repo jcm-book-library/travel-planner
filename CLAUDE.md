@@ -14,6 +14,9 @@
 - **Split:** the Companion records visits day by day on a trip; the Planner shows the lifetime view across all trips.
 - **Out of scope:** bookings, money tracking, photos.
 
+## Direction (owner, 24 Dec 26): read this first
+> **The Planner and the Companion become one app.** Decided in principle; how and when is **not** worked out. Don't start merging, and don't build lists, stats or trips, until the owner has been through the why/what/how discussion (`docs/direction.md`). Where the older sections below assume two apps or rule out bookings, this wins.
+
 ## Priorities (changed 27 Nov 26)
 - **The Planner comes first.** The owner wants it running soon, mainly to **record things**: notes (restaurants, things to do, places, links) and where they've been.
 - The Companion (`travel-app`) gets a basic shell before the Feb 27 trip and is then built day by day while travelling.
@@ -84,7 +87,7 @@ travel-planner/
     components/           shared UI
     styles/tokens.css     house look tokens (copied from travel-app)
   supabase/
-    planner/              P001_globe.sql, P002_notes.sql, ... (planner-only tables)
+    planner/              P001_globe.sql, P002_notes.sql, ... (planner-only tables); seed/ S001_countries.sql, ... (built-in lists)
     requests/             for-travel-app.md: change requests for travel-app
     seed.sql              made-up demo ideas
   docs/data-model.md
@@ -100,7 +103,7 @@ travel-planner/
 4. **Lists and stats:** built-in lists seeded from public data (countries, UNESCO, capitals, Grand Slams, F1), ticks, % per list.
 5. **Trips:** corkboard draft trips (cities + string), hand-over to the Companion.
 
-The globe is the home tab from step 3; until then the app opens on Notes.
+The globe is the home tab (step 3 built 24 Dec 26). **Steps 4 and 5 are on hold** until the direction discussion.
 
 **Phase 2 (only once the above is in use):** detailed day-by-day planning in the Planner (timed items, using the Companion's item rules), free strings between any pins, link previews, iOS Shortcut "Save to Planner".
 

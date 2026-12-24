@@ -25,7 +25,11 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { navigateFallback: '/travel-planner/index.html' },
+      workbox: {
+        navigateFallback: '/travel-planner/index.html',
+        // Includes the map library, its worker and the country shapes, so the plain globe opens offline.
+        globPatterns: ['**/*.{js,mjs,css,html,json}'],
+      },
     }),
   ],
   test: {

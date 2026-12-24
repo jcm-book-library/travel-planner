@@ -11,9 +11,9 @@ for (const size of sizes) {
     test.describe(`${size.name} ${scheme}`, () => {
       test.use({ viewport: { width: size.width, height: size.height }, colorScheme: scheme })
 
-      test('opens on Notes with the not-connected banner', async ({ page }) => {
+      test('opens on Globe with the not-connected banner', async ({ page }) => {
         await page.goto('./')
-        await expect(page.getByRole('heading', { level: 1, name: 'Notes' })).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name: 'Globe' })).toBeVisible()
         await expect(page.getByText('Not connected to the database yet.')).toBeVisible()
       })
 

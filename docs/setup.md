@@ -10,6 +10,7 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
    2. [0002_planner_requests.sql](https://raw.githubusercontent.com/jcm-book-library/travel-app/main/supabase/migrations/0002_planner_requests.sql)
    3. [P001_globe.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P001_globe.sql)
    4. [P002_notes.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P002_notes.sql)
+   5. [S001_countries.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/seed/S001_countries.sql) (the countries you can tick)
 
 ## B. Sign-in settings (about 5 minutes)
 The app signs in with **email and password** (your iPhone's password manager fills it in). No email setup is needed.

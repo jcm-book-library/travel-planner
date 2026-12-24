@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { formatDate } from '../../lib/dates'
 import { parseTags } from './capture'
 import { CountryList, countryText } from './CountryPicker'
 import { KIND_LABELS } from './KindIcon'
 import Sheet from './Sheet'
 import { NOTE_KINDS, NOTE_STATUSES, type Note, type NotePatch, type NoteStatus } from './types'
+
+// The map library is big, so it only loads when a pin is wanted.
+const PinPicker = lazy(() => import('../globe/PinPicker'))
 
 const STATUS_LABELS: Record<NoteStatus, string> = { inbox: 'Inbox', keep: 'Keep', done: 'Done', dropped: 'Dropped' }
 
@@ -20,7 +23,7 @@ interface Props {
 
 function changes(before: Note, after: Note): NotePatch {
   const patch: Record<string, unknown> = {}
-  const keys = ['title', 'kind', 'notes', 'url', 'tags', 'country_code', 'place_label', 'status', 'starred'] as const
+  const keys = ['title', 'kind', 'notes', 'url', 'tags', 'lat', 'lng', 'country_code', 'place_label', 'status', 'starred'] as const
   for (const k of keys) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) patch[k] = after[k]
   return patch as NotePatch
 }
@@ -30,7 +33,7 @@ export default function NoteEditor({ note, suggestions, lockedReason, onSave, on
   const [original] = useState(note)
   const [draft, setDraft] = useState(note)
   const [tagText, setTagText] = useState('')
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState<'country' | 'pin' | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -85,11 +88,40 @@ export default function NoteEditor({ note, suggestions, lockedReason, onSave, on
     </button>
   )
 
-  if (picking) {
+  if (picking === 'pin') {
+    const { lat, lng } = draft
     return (
-      <Sheet key="countries" label="Choose a country" onClose={() => setPicking(false)}>
+      <Suspense fallback={null}>
+        <PinPicker
+          start={lat !== null && lng !== null ? { lat, lng } : null}
+          onClose={() => setPicking(null)}
+          onUse={(pin) => {
+            set({
+              lat: pin.lat,
+              lng: pin.lng,
+              country_code: pin.country_code ?? draft.country_code,
+              place_label: draft.place_label?.trim() ? draft.place_label : pin.label,
+            })
+            setPicking(null)
+          }}
+          onRemove={
+            lat === null
+              ? undefined
+              : () => {
+                  set({ lat: null, lng: null })
+                  setPicking(null)
+                }
+          }
+        />
+      </Suspense>
+    )
+  }
+
+  if (picking === 'country') {
+    return (
+      <Sheet key="countries" label="Choose a country" onClose={() => setPicking(null)}>
         <div className="sheet-head">
-          <button type="button" className="btn-link" onClick={() => setPicking(false)}>
+          <button type="button" className="btn-link" onClick={() => setPicking(null)}>
             Back
           </button>
         </div>
@@ -97,7 +129,7 @@ export default function NoteEditor({ note, suggestions, lockedReason, onSave, on
           noneLabel="No country"
           onPick={(code) => {
             set({ country_code: code })
-            setPicking(false)
+            setPicking(null)
           }}
         />
       </Sheet>
@@ -162,7 +194,7 @@ export default function NoteEditor({ note, suggestions, lockedReason, onSave, on
         />
 
         <span className="group-label">Country</span>
-        <button type="button" className="field picker-button" onClick={() => setPicking(true)}>
+        <button type="button" className="field picker-button" onClick={() => setPicking('country')}>
           {draft.country_code ? countryText(draft.country_code) : 'No country'}
         </button>
 
@@ -224,8 +256,8 @@ export default function NoteEditor({ note, suggestions, lockedReason, onSave, on
         </div>
 
         <span className="group-label">Pin</span>
-        <button type="button" className="btn" disabled>
-          Add a pin — comes with the globe
+        <button type="button" className="btn" onClick={() => setPicking('pin')}>
+          {draft.lat === null ? 'Add a pin' : 'Move or remove the pin'}
         </button>
       </fieldset>
 

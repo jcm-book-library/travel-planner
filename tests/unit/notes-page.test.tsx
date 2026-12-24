@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import '@testing-library/jest-dom/vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -58,7 +59,7 @@ const group = (name: string) => screen.getByRole('region', { name })
 
 describe('NotesPage', () => {
   it('lists notes grouped by status', async () => {
-    render(<NotesPage />)
+    render(<NotesPage />, { wrapper: MemoryRouter })
     expect(await screen.findByText('Made-up noodle bar')).toBeInTheDocument()
     expect(within(group('Inbox')).getByText('Made-up noodle bar')).toBeInTheDocument()
     expect(within(group('Keep')).getByText('Pretend kayak trip')).toBeInTheDocument()
@@ -67,7 +68,7 @@ describe('NotesPage', () => {
 
   it('quick adds a pasted address as a link note at the top', async () => {
     const user = userEvent.setup()
-    render(<NotesPage />)
+    render(<NotesPage />, { wrapper: MemoryRouter })
     await screen.findByText('Made-up noodle bar')
     const field = screen.getByRole('textbox', { name: 'Add a note' })
     await user.type(field, 'https://example.com{Enter}')
@@ -82,7 +83,7 @@ describe('NotesPage', () => {
   it('puts the text back when a note cannot be saved', async () => {
     api.saveNote.mockRejectedValue({ code: '42501' })
     const user = userEvent.setup()
-    render(<NotesPage />)
+    render(<NotesPage />, { wrapper: MemoryRouter })
     await screen.findByText('Made-up noodle bar')
     const field = screen.getByRole('textbox', { name: 'Add a note' })
     await user.type(field, 'Invented lookout{Enter}')
@@ -92,7 +93,7 @@ describe('NotesPage', () => {
 
   it('stars a note', async () => {
     const user = userEvent.setup()
-    render(<NotesPage />)
+    render(<NotesPage />, { wrapper: MemoryRouter })
     await user.click(await screen.findByRole('button', { name: 'Star Made-up noodle bar' }))
     expect(api.updateNote).toHaveBeenCalledWith('a', { starred: true })
     expect(within(group('Starred')).getByText('Made-up noodle bar')).toBeInTheDocument()
@@ -100,7 +101,7 @@ describe('NotesPage', () => {
 
   it('saves only the changed fields from the editor', async () => {
     const user = userEvent.setup()
-    render(<NotesPage />)
+    render(<NotesPage />, { wrapper: MemoryRouter })
     // The page shows its remembered list first; wait for the fresh one.
     const inbox = await screen.findByRole('region', { name: 'Inbox' })
     await user.click(within(inbox).getByText('Made-up noodle bar'))
@@ -114,7 +115,7 @@ describe('NotesPage', () => {
 
   it('narrows the list with the Restaurants filter', async () => {
     const user = userEvent.setup()
-    render(<NotesPage />)
+    render(<NotesPage />, { wrapper: MemoryRouter })
     await screen.findByText('Pretend kayak trip')
     await user.click(screen.getByRole('button', { name: 'Restaurants' }))
     expect(screen.getByText('Made-up noodle bar')).toBeInTheDocument()
