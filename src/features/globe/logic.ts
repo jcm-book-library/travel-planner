@@ -1,3 +1,4 @@
+import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
 import type { BeenCountry, CountryItem, LogPlace, Mark } from './types'
 
@@ -37,13 +38,37 @@ export function wantedCodes(items: CountryItem[], marks: Mark[], been: BeenCount
     .filter((c): c is string => Boolean(c) && !done.has(c!))
 }
 
-/** '3 countries · 2% of the UN 193'. Territories are shown but don't count towards the %. */
+const isNation = (code: string) => UK_NATIONS.some(([c]) => c === code)
+
+// Not UN members, but they count as countries in my number. Other extras are territories.
+const ALSO_COUNTRIES = new Set(['VA', 'PS', 'XK', 'TW'])
+
+/**
+ * Splits the UK using pins: a place pinned in Edinburgh counts for Scotland.
+ * 'GB' itself stays only when ticked, or when nothing says which part it was.
+ */
+export function splitUk(been: BeenCountry[], pinned: BeenCountry[], ukTicked: boolean): BeenCountry[] {
+  const years = new Map(been.map((b) => [b.country_code, new Set(b.years)]))
+  for (const p of pinned) {
+    if (!isNation(p.country_code)) continue
+    const set = years.get(p.country_code) ?? new Set<number>()
+    p.years.forEach((y) => set.add(y))
+    years.set(p.country_code, set)
+  }
+  if (!ukTicked && [...years.keys()].some(isNation)) years.delete('GB')
+  return [...years].map(([country_code, ys]) => ({ country_code, years: [...ys].sort((a, b) => a - b) }))
+}
+
+/** '3 countries · 2% of the UN 193'. The UK's four each count as a country, but once in the %. */
 export function summary(been: BeenCountry[], unCodes: ReadonlySet<string>): string {
-  const un = been.filter((b) => unCodes.has(b.country_code)).length
-  const others = been.length - un
+  const codes = been.map((b) => b.country_code)
+  const split = codes.some(isNation)
+  const mine = codes.filter((c) => (c === 'GB' ? !split : unCodes.has(c) || isNation(c) || ALSO_COUNTRIES.has(c))).length
+  const un = new Set(codes.map((c) => (isNation(c) ? 'GB' : c)).filter((c) => unCodes.has(c))).size
+  const others = codes.filter((c) => c !== 'GB').length + (codes.includes('GB') && !split ? 1 : 0) - mine
   const pct = (un / UN_MEMBERS) * 100
   const shown = pct > 0 && pct < 1 ? '<1' : String(Math.round(pct))
-  const text = `${un} ${un === 1 ? 'country' : 'countries'} · ${shown}% of the UN ${UN_MEMBERS}`
+  const text = `${mine} ${mine === 1 ? 'country' : 'countries'} · ${shown}% of the UN ${UN_MEMBERS}`
   return others ? `${text} · ${others} ${others === 1 ? 'territory' : 'territories'}` : text
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { COUNTRIES } from '../../lib/countries'
+import { COUNTRIES, UK_NATIONS } from '../../lib/countries'
 import { isConfigured } from '../../lib/supabase'
 import { useSession } from '../auth/useSession'
 import { cachedNotes } from '../notes/cache'
@@ -14,7 +14,13 @@ interface Data extends GlobeRows {
 }
 
 // Without a database every country can still be ticked, in memory only.
-const localItems = () => COUNTRIES.map(([code]) => ({ id: code, item_key: code, extra: { un: true } }))
+const NOT_UN = new Set(['HK', 'MO', 'GL', 'VA']) // enough for trying things out
+const localItems = () =>
+  [...COUNTRIES, ...UK_NATIONS].map(([code]) => ({
+    id: code,
+    item_key: code,
+    extra: { un: code.length === 2 && !NOT_UN.has(code) },
+  }))
 const empty = (): Data => ({ items: isConfigured ? [] : localItems(), marks: [], places: [], been: [], notes: [] })
 
 // Kept between visits to the tab; without a database it is the only copy.

@@ -11,13 +11,15 @@ interface Props {
   places: LogPlace[]
   /** Open straight on the country search. */
   find?: boolean
+  /** Country of a place, with the UK split when the pin tells. */
+  codeOf: (p: LogPlace) => string | null
   onCountry: (code: string) => void
   onPlace: (id: string) => void
   onClose: () => void
 }
 
 /** The globe as lists: countries, then places, years beside each. Also the way to tick without the map. */
-export default function BeenList({ been, want, places, find = false, onCountry, onPlace, onClose }: Props) {
+export default function BeenList({ been, want, places, find = false, codeOf, onCountry, onPlace, onClose }: Props) {
   const [finding, setFinding] = useState(find)
   const back = () => (find ? onClose() : setFinding(false))
   const byName = (a: string, b: string) => countryName(a).localeCompare(countryName(b))
@@ -37,7 +39,7 @@ export default function BeenList({ been, want, places, find = false, onCountry, 
             Back
           </button>
         </div>
-        <CountryList onPick={(code) => code && onCountry(code)} />
+        <CountryList splitUk onPick={(code) => code && onCountry(code)} />
       </Sheet>
     )
   }
@@ -58,7 +60,7 @@ export default function BeenList({ been, want, places, find = false, onCountry, 
       <ul className="card-list">
         {[...been]
           .sort((a, b) => byName(a.country_code, b.country_code))
-          .map((b) => row(b.country_code, formatYears(b.years)))}
+          .map((b) => row(b.country_code, b.country_code === 'GB' ? 'which part?' : formatYears(b.years)))}
       </ul>
 
       <h2 className="group-title">Places ({places.length})</h2>
@@ -68,7 +70,7 @@ export default function BeenList({ been, want, places, find = false, onCountry, 
             <button type="button" onClick={() => onPlace(p.id)}>
               {p.name}{' '}
               <span className="muted">
-                {[p.country_code && countryName(p.country_code), formatYears(p.years)].filter(Boolean).join(' · ')}
+                {[countryName(codeOf(p)), formatYears(p.years)].filter(Boolean).join(' · ')}
               </span>
             </button>
           </li>

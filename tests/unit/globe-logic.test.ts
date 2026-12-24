@@ -1,9 +1,9 @@
 import type { Topology } from 'topojson-specification'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import worldText from '../../src/features/globe/world.topo.json?raw'
-import { COUNTRIES } from '../../src/lib/countries'
+import { COUNTRIES, countryName, flagEmoji, TICKABLE, UK_NATIONS } from '../../src/lib/countries'
 import { readReply, reverseLookup } from '../../src/lib/geocode'
-import { countriesFrom, parseYears, pinnedNotes, summary, wantedCodes } from '../../src/features/globe/logic'
+import { countriesFrom, parseYears, pinnedNotes, splitUk, summary, wantedCodes } from '../../src/features/globe/logic'
 import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
 import type { CountryItem, LogPlace, Mark } from '../../src/features/globe/types'
 import type { Note } from '../../src/features/notes/types'
@@ -46,16 +46,46 @@ describe('countries', () => {
   })
 })
 
+describe('the UK as four countries', () => {
+  const b = (country_code: string, years: number[] = []) => ({ country_code, years })
+  const un = new Set(['GB', 'AT', 'CN'])
+  it('counts four in my number and once in the %', () => {
+    expect(summary(UK_NATIONS.map(([c]) => b(c)), un)).toBe('4 countries · <1% of the UN 193')
+    expect(summary([b('GB')], un)).toBe('1 country · <1% of the UN 193')
+    expect(summary([b('GB'), b('GB-SCT')], un)).toBe('1 country · <1% of the UN 193')
+  })
+  it('counts the Vatican as a country, Hong Kong and Macau as territories', () => {
+    expect(summary([b('VA'), b('HK'), b('MO')], un)).toBe('1 country · 0% of the UN 193 · 2 territories')
+  })
+  it('uses a pin to say which one', () => {
+    expect(splitUk([b('GB', [2014])], [b('GB-WLS', [2014])], false)).toEqual([b('GB-WLS', [2014])])
+    expect(splitUk([b('GB', [2014])], [b('GB', [2014])], false)).toEqual([b('GB', [2014])])
+    expect(splitUk([b('GB', [2001]), b('GB-SCT', [2019])], [b('GB-SCT', [2016])], true)).toEqual([
+      b('GB', [2001]), b('GB-SCT', [2016, 2019]),
+    ])
+  })
+  it('offers the four instead of the UK, with names and flags', () => {
+    const codes = TICKABLE.map(([c]) => c)
+    expect(codes).not.toContain('GB')
+    expect(codes).toHaveLength(COUNTRIES.length + 3)
+    expect(countryName('GB-WLS')).toBe('Wales')
+    expect(flagEmoji('GB-SCT')).toBe('\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}')
+    expect(flagEmoji('GB-NIR')).toBe('')
+  })
+})
+
 describe('world shapes', () => {
   const world = buildWorld(JSON.parse(worldText) as Topology)
   it('has a shape, a name and a continent for every country', () => {
     const codes = new Set(world.shapes.features.map((f) => f.properties.code))
-    expect(COUNTRIES.map(([c]) => c).filter((c) => !codes.has(c))).toEqual([])
+    expect(COUNTRIES.map(([c]) => c).filter((c) => !codes.has(c))).toEqual(['GB'])
+    expect(UK_NATIONS.every(([c]) => codes.has(c))).toBe(true)
     for (const f of world.shapes.features) if (f.properties.code) expect(CONTINENTS[f.properties.continent]).toBeDefined()
   })
   it.each([
     ['AU', 134, -25], ['LI', 9.55, 47.15], ['LS', 28.2, -29.6], ['SM', 12.46, 43.94],
-    ['VA', 12.4525, 41.9035], ['IT', 12.4663, 41.903], ['IT', 12.49, 41.89], ['MC', 7.42, 43.738],
+    ['VA', 12.4525, 41.9035], ['GB-SCT', -3.2, 55.94], ['GB-WLS', -3.2, 51.49], ['GB-ENG', -0.12, 51.5], ['GB-NIR', -5.94, 54.59],
+    ['HK', 114.17, 22.38], ['MO', 113.55, 22.19], ['IT', 12.4663, 41.903], ['IT', 12.49, 41.89], ['MC', 7.42, 43.738],
     ['RE', 55.5, -21.1], ['GL', -40, 72], ['UA', 34.2, 45.2], ['AU', 494, -25], [null, -150, 0],
   ])('finds %s at %d, %d', (code, lng, lat) => {
     expect(countryAt(world, lng, lat)).toBe(code)

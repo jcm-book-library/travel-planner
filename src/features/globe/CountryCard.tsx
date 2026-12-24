@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { UK_NATIONS } from '../../lib/countries'
 import { formatYears } from '../../lib/dates'
 import { countryText } from '../notes/CountryPicker'
 import type { Note } from '../notes/types'
@@ -15,12 +16,13 @@ interface Props {
   /** Why ticks can't be changed right now, or null. */
   lockedReason: string | null
   onMark: (next: Pick<Mark, 'state' | 'years'> | null) => Promise<void>
+  onCountry: (code: string) => void
   onPlace: (id: string) => void
   onNote: (id: string) => void
   onClose: () => void
 }
 
-export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onPlace, onNote, onClose }: Props) {
+export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onCountry, onPlace, onNote, onClose }: Props) {
   const ticked = mark?.state === 'been'
   const [years, setYears] = useState(formatYears(mark?.years ?? []))
   const [bad, setBad] = useState(false)
@@ -81,6 +83,21 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
         </p>
       )}
 
+      {code === 'GB' && (
+        <>
+          <p className="small">Which part? Tick each one you've been to{ticked ? ', then remove this UK tick' : ''}.</p>
+          <ul className="card-list">
+            {UK_NATIONS.map(([c]) => (
+              <li key={c}>
+                <button type="button" onClick={() => onCountry(c)}>
+                  {countryText(c)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {confirming ? (
         <div className="confirm" role="group" aria-label="Confirm">
           <p>Remove this tick and its years ({formatYears(mark?.years ?? [])})?</p>
@@ -95,10 +112,12 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
         </div>
       ) : (
         <div className="globe-row" role="group" aria-label="Tick this country">
+          {(code !== 'GB' || ticked) && (
           <button type="button" className="btn tick-been" aria-pressed={ticked} disabled={locked} onClick={toggleBeen}>
             {ticked ? '✓ Been' : 'Been'}
           </button>
-          {!been && (
+          )}
+          {!been && code !== 'GB' && (
             <button
               type="button"
               className="btn tick-want"

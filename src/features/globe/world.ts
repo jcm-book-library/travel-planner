@@ -112,7 +112,8 @@ function viewOf(f: Shape): View {
 }
 
 export function countryView(world: World, code: string): View | null {
-  const f = world.shapes.features.find((x) => x.properties.code === code)
+  const wanted = code === 'GB' ? 'GB-ENG' : code // the UK is drawn as its four countries
+  const f = world.shapes.features.find((x) => x.properties.code === wanted)
   return f ? viewOf(f) : null
 }
 

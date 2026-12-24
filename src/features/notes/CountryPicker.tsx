@@ -1,19 +1,28 @@
 import { useState } from 'react'
-import { COUNTRIES, countryName, flagEmoji } from '../../lib/countries'
-
-// Old codes that repeat a country under its former letters; not offered.
-const CHOICES = COUNTRIES
+import { COUNTRIES, countryName, flagEmoji, TICKABLE } from '../../lib/countries'
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function countryText(code: string): string {
-  return `${flagEmoji(code)} ${countryName(code) || code}`
+  return `${flagEmoji(code)} ${countryName(code) || code}`.trim()
 }
 
-export function CountryList({ noneLabel, onPick }: { noneLabel?: string; onPick: (code: string | null) => void }) {
+interface ListProps {
+  noneLabel?: string
+  /** Offer the UK as its four countries, for ticking. */
+  splitUk?: boolean
+  onPick: (code: string | null) => void
+}
+
+export function CountryList({ noneLabel, splitUk = false, onPick }: ListProps) {
+  const choices = splitUk ? TICKABLE : COUNTRIES
   const [query, setQuery] = useState('')
   const q = fold(query.trim())
-  const matches = q ? CHOICES.filter(([, name]) => fold(name).includes(q)) : CHOICES
+  const matches = q
+    ? choices.filter(
+        ([code, name]) => fold(name).includes(q) || (code.startsWith('GB-') && 'united kingdom uk great britain'.includes(q)),
+      )
+    : choices
   return (
     <div className="country-list">
       <input

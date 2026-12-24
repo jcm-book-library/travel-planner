@@ -29,7 +29,7 @@ export interface LogPlace {
 export interface CountryItem {
   id: string
   item_key: string // ISO code
-  extra: { un?: boolean; continent?: string }
+  extra: { un?: boolean; continent?: string; part_of?: string }
 }
 
 /** My tick on a list item (table `marks`). */

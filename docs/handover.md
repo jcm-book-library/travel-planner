@@ -17,6 +17,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - At whole-globe view a tap goes to the continent; closer in it opens the country, place or note.
 - The map library loads only with the Globe tab or a pin.
 
+- The UK is four shapes and four ticks (`GB-SCT` and so on). Places and notes still store `GB`; the pin says which part (`splitUk` in `logic.ts`). An old UK tick stays in My list as "which part?" until removed.
+- **Before merging that change, the owner runs `supabase/planner/seed/S002_uk_countries.sql`.**
+
 ## Not yet checked
 - Notes, places and pins against the real database (country ticks work).
 - On the iPhone: pinch and drag on the globe, the pin picker, offline notes, the quick-add bar with the keyboard open.

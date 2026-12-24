@@ -83,6 +83,24 @@ for (const [name, width, height, scheme] of [
       if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/home-${page.viewportSize()!.width}.png` })
     })
 
+    test('Scotland and Wales are ticked on their own', async ({ page }) => {
+      await open(page)
+      const card = page.getByRole('region', { name: 'Country' })
+      for (const name of ['Scotland', 'Wales']) {
+        await findCountry(page, name)
+        await card.getByRole('button', { name: 'Been' }).click()
+        await expect(card.getByRole('button', { name: '✓ Been' })).toBeVisible()
+        await page.waitForTimeout(300)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/uk-${name}-${page.viewportSize()!.width}.png` })
+        await card.getByRole('button', { name: 'Close' }).click()
+      }
+      await expect(page.getByText('2 countries · <1% of the UN 193')).toBeVisible()
+      await page.getByRole('button', { name: 'My list' }).click()
+      const list = page.getByRole('dialog', { name: 'My list' })
+      await expect(list.getByRole('button', { name: /Wales/ })).toBeVisible()
+      await expect(list.getByRole('button', { name: /England|United Kingdom/ })).toHaveCount(0)
+    })
+
     test('a tap on the whole globe goes to the continent, the next opens the country', async ({ page }) => {
       await open(page)
       await tapMiddle(page)
