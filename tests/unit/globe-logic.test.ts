@@ -5,7 +5,7 @@ import { COUNTRIES, countryName, flagEmoji, TICKABLE, UK_NATIONS } from '../../s
 import citiesText from '../../src/features/globe/cities.json?raw'
 import { readCities, searchCities } from '../../src/features/globe/cities'
 import { readHits, readReply, reverseLookup, searchEverywhere } from '../../src/lib/geocode'
-import { countriesFrom, parseYears, pinnedNotes, splitUk, summary, wantedCodes } from '../../src/features/globe/logic'
+import { countBeen, countriesFrom, nextCodes, parseYears, pinnedNotes, splitUk, wantedCodes } from '../../src/features/globe/logic'
 import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
 import type { CountryItem, LogPlace, Mark } from '../../src/features/globe/types'
 import type { Note } from '../../src/features/notes/types'
@@ -31,16 +31,18 @@ describe('countries', () => {
     const been = countriesFrom(items, [mark('AT', 'been', [2019]), mark('LI', 'want')], [place('AT', [2014]), place(null, [2001])])
     expect(been).toEqual([{ country_code: 'AT', years: [2014, 2019] }])
   })
+  it('keeps the next trip apart from been and want', () => {
+    const marks = [{ ...mark('AT', 'been'), next_trip: true }, { ...mark('LI', 'want'), next_trip: false }]
+    expect(nextCodes(items, marks)).toEqual(['AT'])
+  })
   it('drops a wish once I have been', () => {
     const marks = [mark('AT', 'want'), mark('LI', 'want')]
     expect(wantedCodes(items, marks, [{ country_code: 'AT', years: [] }])).toEqual(['LI'])
   })
   it('counts only UN members in the %', () => {
     const un = new Set(['AT', 'LI'])
-    expect(summary([], un)).toBe('0 countries · 0% of the UN 193')
-    expect(summary([{ country_code: 'AT', years: [] }, { country_code: 'GL', years: [] }], un)).toBe(
-      '1 country · <1% of the UN 193 · 1 territory',
-    )
+    expect(countBeen([], un)).toEqual({ countries: 0, territories: 0, un: 0 })
+    expect(countBeen([{ country_code: 'AT', years: [] }, { country_code: 'GL', years: [] }], un)).toEqual({ countries: 1, territories: 1, un: 1 })
   })
   it('pins only open notes that have a point', () => {
     const n = (id: string, lat: number | null, status: string) => ({ id, lat, lng: lat, status }) as Note
@@ -52,12 +54,12 @@ describe('the UK as four countries', () => {
   const b = (country_code: string, years: number[] = []) => ({ country_code, years })
   const un = new Set(['GB', 'AT', 'CN'])
   it('counts four in my number and once in the %', () => {
-    expect(summary(UK_NATIONS.map(([c]) => b(c)), un)).toBe('4 countries · <1% of the UN 193')
-    expect(summary([b('GB')], un)).toBe('1 country · <1% of the UN 193')
-    expect(summary([b('GB'), b('GB-SCT')], un)).toBe('1 country · <1% of the UN 193')
+    expect(countBeen(UK_NATIONS.map(([c]) => b(c)), un)).toEqual({ countries: 4, territories: 0, un: 1 })
+    expect(countBeen([b('GB')], un)).toEqual({ countries: 1, territories: 0, un: 1 })
+    expect(countBeen([b('GB'), b('GB-SCT')], un)).toEqual({ countries: 1, territories: 0, un: 1 })
   })
   it('counts the Vatican as a country, Hong Kong and Macau as territories', () => {
-    expect(summary([b('VA'), b('HK'), b('MO')], un)).toBe('1 country · 0% of the UN 193 · 2 territories')
+    expect(countBeen([b('VA'), b('HK'), b('MO')], un)).toEqual({ countries: 1, territories: 2, un: 0 })
   })
   it('uses a pin to say which one', () => {
     expect(splitUk([b('GB', [2014])], [b('GB-WLS', [2014])], false)).toEqual([b('GB-WLS', [2014])])

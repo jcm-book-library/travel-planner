@@ -18,7 +18,7 @@ export async function loadGlobe(): Promise<GlobeRows> {
   const db = client()
   const [items, marks, places, been] = await Promise.all([
     db.from('list_items').select('id, item_key, extra').eq('list_id', 'countries').is('deleted_at', null),
-    db.from('marks').select('id, list_item_id, state, years').is('deleted_at', null),
+    db.from('marks').select('*').is('deleted_at', null),
     db
       .from('log_places')
       .select('id, name, kind, country_code, lat, lng, years, note')

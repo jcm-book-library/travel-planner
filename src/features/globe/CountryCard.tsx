@@ -4,7 +4,7 @@ import { formatYears } from '../../lib/dates'
 import { countryText } from '../notes/CountryPicker'
 import type { Note } from '../notes/types'
 import { parseYears } from './logic'
-import type { BeenCountry, LogPlace, Mark } from './types'
+import type { BeenCountry, LogPlace, Mark, MarkChange } from './types'
 import YearsField from './YearsField'
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
   notes: Note[]
   /** Why ticks can't be changed right now, or null. */
   lockedReason: string | null
-  onMark: (next: Pick<Mark, 'state' | 'years'> | null) => Promise<void>
+  onMark: (next: MarkChange | null) => Promise<void>
   onCountry: (code: string) => void
   onAdd: () => void
   onPlace: (id: string) => void
@@ -25,6 +25,8 @@ interface Props {
 
 export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onCountry, onAdd, onPlace, onNote, onClose }: Props) {
   const ticked = mark?.state === 'been'
+  const going = Boolean(mark?.next_trip)
+  const wanting = mark?.state === 'want' && !going
   const [years, setYears] = useState(formatYears(mark?.years ?? []))
   const [bad, setBad] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -32,7 +34,7 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
   const [confirming, setConfirming] = useState(false)
   const locked = lockedReason !== null || busy
 
-  async function change(next: Pick<Mark, 'state' | 'years'> | null) {
+  async function change(next: MarkChange | null) {
     setBusy(true)
     setFailed(false)
     setConfirming(false)
@@ -45,9 +47,17 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
   }
 
   function toggleBeen() {
-    if (!ticked) void change({ state: 'been', years: mark?.years ?? [] })
+    // Ticking it off usually means the trip has happened.
+    if (!ticked) void change({ state: 'been', years: mark?.years ?? [], ...(going && { next_trip: false }) })
     else if (mark.years.length) setConfirming(true)
-    else void change(null)
+    else removeBeen()
+  }
+
+  const removeBeen = () => void change(going ? { state: 'want', years: [] } : null)
+
+  function toggleNext() {
+    if (going) void change(ticked ? { state: 'been', years: mark!.years, next_trip: false } : null)
+    else void change({ state: mark?.state ?? 'want', years: mark?.years ?? [], next_trip: true })
   }
 
   function saveYears() {
@@ -58,9 +68,11 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
 
   const line = been
     ? `Been${been.years.length ? ` · ${formatYears(been.years)}` : ''}`
-    : mark?.state === 'want'
-      ? 'Want to go'
-      : 'Not yet'
+    : going
+      ? 'Next trip'
+      : wanting
+        ? 'Want to go'
+        : 'Not yet'
 
   return (
     <section className="country-card" aria-label="Country">
@@ -70,6 +82,7 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
           <p className="muted">
             {line}
             {been && !ticked && ' (from your places or trips)'}
+            {been && going && ' · going back next trip'}
           </p>
         </div>
         <button type="button" className="btn-link" onClick={onClose}>
@@ -103,7 +116,7 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
         <div className="confirm" role="group" aria-label="Confirm">
           <p>Remove this tick and its years ({formatYears(mark?.years ?? [])})?</p>
           <div className="globe-row">
-            <button type="button" className="btn btn-danger" onClick={() => void change(null)}>
+            <button type="button" className="btn btn-danger" onClick={removeBeen}>
               Remove
             </button>
             <button type="button" className="btn" onClick={() => setConfirming(false)}>
@@ -122,11 +135,16 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
             <button
               type="button"
               className="btn tick-want"
-              aria-pressed={mark?.state === 'want'}
+              aria-pressed={wanting}
               disabled={locked}
-              onClick={() => void change(mark?.state === 'want' ? null : { state: 'want', years: [] })}
+              onClick={() => void change(wanting ? null : { state: 'want', years: [], ...(going && { next_trip: false }) })}
             >
-              {mark?.state === 'want' ? '✓ Want to go' : 'Want to go'}
+              {wanting ? '✓ Want to go' : 'Want to go'}
+            </button>
+          )}
+          {code !== 'GB' && (
+            <button type="button" className="btn tick-next" aria-pressed={going} disabled={locked} onClick={toggleNext}>
+              {going ? '✓ Next trip' : 'Next trip'}
             </button>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isConfigured } from '../../lib/supabase'
 import { useOnline } from '../notes/useOutbox'
@@ -9,12 +9,12 @@ import type { Found } from './cities'
 import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
 import LookSwitch from './LookSwitch'
-import { pinnedNotes, splitUk, summary, wantedCodes } from './logic'
+import { pinnedNotes } from './logic'
 import PinPicker from './PinPicker'
 import PlaceEditor from './PlaceEditor'
 import type { LogPlace, Pin } from './types'
+import { useBeen } from './useBeen'
 import { useGlobeData } from './useGlobeData'
-import { countryAt, loadWorld, type World } from './world'
 
 const LOOK_KEY = 'tp_globe_look'
 
@@ -56,29 +56,9 @@ export default function GlobePage() {
   const [look, setLook] = useState<Look>(savedLook)
   const [open, setOpen] = useState<Open>(null)
 
-  // The shapes tell which part of the UK a pin is in. The map shows its own message if they won't load.
-  const [world, setWorld] = useState<World | null>(null)
-  useEffect(() => {
-    loadWorld().then(setWorld, () => {})
-  }, [])
-  const codeOf = useCallback(
-    (r: { country_code: string | null; lat: number | null; lng: number | null }) => {
-      if (r.country_code !== 'GB' || !world || r.lat === null || r.lng === null) return r.country_code
-      const at = countryAt(world, r.lng, r.lat)
-      return at?.startsWith('GB-') ? at : 'GB'
-    },
-    [world],
-  )
-
-  const beenRows = useMemo(() => {
-    const uk = data.items.find((i) => i.item_key === 'GB')?.id
-    const pinned = data.places.map((p) => ({ country_code: codeOf(p) ?? '', years: p.years }))
-    return splitUk(data.been, pinned, data.marks.some((m) => m.list_item_id === uk && m.state === 'been'))
-  }, [data.been, data.places, data.items, data.marks, codeOf])
+  const { been: beenRows, want, next, counts, codeOf } = useBeen(data)
   const been = useMemo(() => beenRows.map((b) => b.country_code), [beenRows])
-  const want = useMemo(() => wantedCodes(data.items, data.marks, beenRows), [data.items, data.marks, beenRows])
   const notes = useMemo(() => pinnedNotes(data.notes), [data.notes])
-  const un = useMemo(() => new Set(data.items.filter((i) => i.extra.un).map((i) => i.item_key)), [data.items])
 
   const close = () => setOpen(null)
   // After saving a new place, go straight back to the search for the next one.
@@ -119,6 +99,7 @@ export default function GlobePage() {
         look={look}
         been={been}
         want={want}
+        next={next}
         places={data.places}
         notes={notes}
         onCountry={(c) => setOpen({ what: 'country', code: c })}
@@ -128,7 +109,12 @@ export default function GlobePage() {
 
       <div className="globe-top">
         <h1>Globe</h1>
-        {loaded && !listMissing && <p role="status">{summary(beenRows, un)}</p>}
+        {loaded && !listMissing && (
+          <div role="status">
+            <p>Countries - {counts.countries}</p>
+            <p>Territories - {counts.territories}</p>
+          </div>
+        )}
         {listMissing && <p role="status">Country ticks need one more database step (S001_countries.sql).</p>}
         {loadFailed && (
           <p className="error" role="alert">
@@ -217,6 +203,7 @@ export default function GlobePage() {
           find={open.find}
           been={beenRows}
           want={want}
+          next={next}
           places={data.places}
           codeOf={codeOf}
           onCountry={showCountry}

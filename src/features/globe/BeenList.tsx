@@ -8,6 +8,7 @@ import type { BeenCountry, LogPlace } from './types'
 interface Props {
   been: BeenCountry[]
   want: string[]
+  next: string[]
   places: LogPlace[]
   /** Open straight on the country search. */
   find?: boolean
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** The globe as lists: countries, then places, years beside each. Also the way to tick without the map. */
-export default function BeenList({ been, want, places, find = false, codeOf, onCountry, onPlace, onClose }: Props) {
+export default function BeenList({ been, want, next, places, find = false, codeOf, onCountry, onPlace, onClose }: Props) {
   const [finding, setFinding] = useState(find)
   const back = () => (find ? onClose() : setFinding(false))
   const byName = (a: string, b: string) => countryName(a).localeCompare(countryName(b))
@@ -33,7 +34,7 @@ export default function BeenList({ been, want, places, find = false, codeOf, onC
 
   if (finding) {
     return (
-      <Sheet key="find" label="Find a country" onClose={back}>
+      <Sheet side key="find" label="Find a country" onClose={back}>
         <div className="sheet-head">
           <button type="button" className="btn-link" onClick={back}>
             Back
@@ -45,7 +46,7 @@ export default function BeenList({ been, want, places, find = false, codeOf, onC
   }
 
   return (
-    <Sheet key="list" label="My list" onClose={onClose}>
+    <Sheet side key="list" label="My list" onClose={onClose}>
       <div className="sheet-head">
         <button type="button" className="btn-link" onClick={onClose}>
           Close
@@ -55,7 +56,16 @@ export default function BeenList({ been, want, places, find = false, codeOf, onC
         Find a country to tick
       </button>
 
-      <h2 className="group-title">Countries I've been to ({been.length})</h2>
+      {next.length > 0 && (
+        <>
+          <h2 className="group-title">
+            <span className="swatch swatch-next" /> Next trip ({next.length})
+          </h2>
+          <ul className="card-list">{[...next].sort(byName).map((c) => row(c, ''))}</ul>
+        </>
+      )}
+
+      <h2 className="group-title"><span className="swatch swatch-been" /> Countries I've been to ({been.length})</h2>
       {!been.length && <p className="muted">None yet. Tick a country or add a place.</p>}
       <ul className="card-list">
         {[...been]
@@ -79,7 +89,9 @@ export default function BeenList({ been, want, places, find = false, codeOf, onC
 
       {want.length > 0 && (
         <>
-          <h2 className="group-title">Want to go ({want.length})</h2>
+          <h2 className="group-title">
+            <span className="swatch swatch-want" /> Want to go ({want.length})
+          </h2>
           <ul className="card-list">{[...want].sort(byName).map((c) => row(c, ''))}</ul>
         </>
       )}

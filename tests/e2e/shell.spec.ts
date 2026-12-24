@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const tabs = ['Globe', 'Notes', 'Trips', 'Stats']
+const tabs = ['Globe', 'Notes', 'Trips', 'Insights']
 const sizes = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },

@@ -59,17 +59,20 @@ export function splitUk(been: BeenCountry[], pinned: BeenCountry[], ukTicked: bo
   return [...years].map(([country_code, ys]) => ({ country_code, years: [...ys].sort((a, b) => a - b) }))
 }
 
-/** '3 countries · 2% of the UN 193'. The UK's four each count as a country, but once in the %. */
-export function summary(been: BeenCountry[], unCodes: ReadonlySet<string>): string {
+/** My number, territories, and UN members. The UK's four each count as a country, but once for the UN. */
+export function countBeen(been: BeenCountry[], unCodes: ReadonlySet<string>) {
   const codes = been.map((b) => b.country_code)
   const split = codes.some(isNation)
-  const mine = codes.filter((c) => (c === 'GB' ? !split : unCodes.has(c) || isNation(c) || ALSO_COUNTRIES.has(c))).length
+  const shown = codes.filter((c) => c !== 'GB' || !split)
+  const countries = shown.filter((c) => c === 'GB' || unCodes.has(c) || isNation(c) || ALSO_COUNTRIES.has(c)).length
   const un = new Set(codes.map((c) => (isNation(c) ? 'GB' : c)).filter((c) => unCodes.has(c))).size
-  const others = codes.filter((c) => c !== 'GB').length + (codes.includes('GB') && !split ? 1 : 0) - mine
-  const pct = (un / UN_MEMBERS) * 100
-  const shown = pct > 0 && pct < 1 ? '<1' : String(Math.round(pct))
-  const text = `${mine} ${mine === 1 ? 'country' : 'countries'} · ${shown}% of the UN ${UN_MEMBERS}`
-  return others ? `${text} · ${others} ${others === 1 ? 'territory' : 'territories'}` : text
+  return { countries, territories: shown.length - countries, un }
+}
+
+/** Countries on the next trip, whether or not I've been before. */
+export function nextCodes(items: CountryItem[], marks: Mark[]): string[] {
+  const code = new Map(items.map((i) => [i.id, i.item_key]))
+  return marks.filter((m) => m.next_trip).flatMap((m) => code.get(m.list_item_id) ?? [])
 }
 
 /** Notes worth a pin: they have a point and are still open. */

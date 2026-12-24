@@ -47,6 +47,7 @@ export default function PinPicker({ start, onUse, onRemove, onClose }: Props) {
           look={look}
           been={NOTHING}
           want={NOTHING}
+          next={NOTHING}
           places={NOTHING}
           notes={NOTHING}
           pin={pin}

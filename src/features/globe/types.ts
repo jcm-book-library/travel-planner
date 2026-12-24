@@ -38,7 +38,11 @@ export interface Mark {
   list_item_id: string
   state: 'been' | 'want'
   years: number[]
+  /** Beside the state, so I can go back somewhere I've been. */
+  next_trip?: boolean
 }
+
+export type MarkChange = Pick<Mark, 'state' | 'years' | 'next_trip'>
 
 /** A row of the `my_countries` view. */
 export interface BeenCountry {
