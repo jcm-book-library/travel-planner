@@ -12,6 +12,7 @@ Three lists, the same way as the owner's other apps:
 ### Why (Owner, 24 Dec 26)
 - A visual record of where I've been, to reminisce over or to look up something I've done.
 - **Marking the time and place matters most.** Something can feel like a month ago and be 18 months, or feel like 20 years ago and be 8. You lose track of where you are over time.
+- **It has grown into a life travel journey,** from childhood family trips to now. Not the original plan, but it feels right.
 - Background: about 12 apps came out of a rush of ideas and many went unused. Merging them and digging into the how and why left 4 that are used regularly. Same approach here.
 
 ### Decided
@@ -21,9 +22,14 @@ Three lists, the same way as the owner's other apps:
 
 ### Memories (Owner)
 - What gets logged: **countries**, **towns and cities**, **restaurants**, **sites** (UNESCO, stadiums and so on).
-- Each of those has a page to itself, used as a way to tell stories.
+- Each of those has a page to itself, used as a way to tell stories. (Open: separate pages, or filters inside Where and When?)
+- **Where / When**, two headings to toggle between:
+  - **Where:** spin the globe, tap a country, zoom around and tap places.
+  - **When:** a date list to scroll, for "what was the trip I did in 2019?"
+- **Repeat visits count.** The same hotel four times shows as four visits, with a counter and each date.
+- **Odd details are the gold:** where I worked at the time, people I met, people I travelled with, odd things we did, animals I saw.
 - Tapping a place shows the date I went and who I went with (photos: see Shiny Things). That goes for anywhere, not only restaurants.
-- An **Insights** page, like the owner's other apps: storytelling with data, not just standard graphs.
+- An **Insights** page, like the owner's other apps: storytelling with data, not just standard graphs. The model is the sports app: one vividly remembered match (the conditions, the tiny crowd, one particular kick) led to stats built around memories.
 
 ### Later (Owner)
 - One-stop travel app: enter bookings (hotels, flights, trains, restaurants, meet-ups), get an itinerary to use while travelling, and have fun planning.
@@ -33,12 +39,27 @@ Three lists, the same way as the owner's other apps:
 ### What this means for the data (Suggested)
 - Places hold **years only** today. "When did I go" needs a real date that can be rough: a day, a month or just a year.
 - One place, many visits: each visit has its own date, who with, and a note.
-- Restaurants are only a kind of note today, not a kind of place I've been.
+- Restaurants and hotels aren't kinds of place I've been today (a restaurant can only be a note).
+- "When" needs visits grouped into past trips, so 2019 opens as a trip and not a pile of dots.
+- Life chapters with rough start and end dates (a job, a home) that visits fall into on their own, so "where I worked at the time" is entered once.
+- From the first real memory told: one trip covered several countries; the people were a group (how many, what they were like), not a list of names; there was a reason for the trip (work); and the best line was a story about telling people afterwards.
+- **Start from a photo:** pick one, the app reads its date and place and fills them in, and the photo itself isn't stored. Needs a test on the owner's iPhone first, as location may be removed when a photo is picked.
+- Older trips have no photo data, so "about 1995, with family" must be a complete entry.
+- A memory is free text first. People, animals and so on are optional tags on it, so Insights can count them without a long form to fill in.
+
+### Scotland, Wales, England and Northern Ireland (Owner, built 24 Dec 26)
+- Each is its own country to tick and colour: they feel really different, and London isn't Scotland. All four count in the main number; the UN 193 % counts the UK once.
+- Hong Kong and Macau are destinations of their own, counted as territories.
+- The Vatican, Palestine, Kosovo and Taiwan count as countries in the main number, not territories.
+
+### Order for filling it in (Owner)
+1. Tick the countries first, so the map feels alive. The app does this now.
+2. Then towns, sites and the rest.
 
 ### Still to work through
 1. **February trip:** the Companion was meant to have a basic version for it. What must work by then, and in which app?
-2. **Insights:** which stories are worth telling?
-3. **Old memories:** how much of the past to enter, and how to make that quick?
+2. **Insights:** which stories are worth telling? Start from a few real memories and see what they have in common.
+3. **Old memories:** the owner would love to spend a few weeks, about an hour a night, going through phone photos (back to about 2012) for where and who with, then the older family trips. What must the app hold before that starts, so nothing is entered twice?
 4. **Saved places:** what is in Google Maps and Apple Maps now, and what is worth keeping?
 5. **Sharing:** with whom, and do they only look or add their own? Everything is private to the owner today.
 6. **Bookings:** private details; today's rules keep them out of the Planner.
@@ -46,8 +67,11 @@ Three lists, the same way as the owner's other apps:
 
 ## Shiny Things
 - **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
+- **Places with their own identity** (parked by the owner, 24 Dec 26: too big a rabbit hole for now): regions such as Catalonia or Hawaii that feel like somewhere of their own.
 
 ## Refinement
+- **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.
+- **Layout, iPhone Safari** (Owner, 24 Dec 26): in a browser tab the bottom menu covers most of the Globe buttons. Fine from the home screen, so low priority.
 - Pin look-ups can give a name broader than the town, such as a municipality.
 - Tag and status filter chips for notes.
 - A keep-awake job so Supabase doesn't pause after 7 days unused.

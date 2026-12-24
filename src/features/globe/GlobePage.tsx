@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isConfigured } from '../../lib/supabase'
 import { useOnline } from '../notes/useOutbox'
@@ -7,11 +7,12 @@ import BeenList from './BeenList'
 import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
 import LookSwitch from './LookSwitch'
-import { pinnedNotes, summary, wantedCodes } from './logic'
+import { pinnedNotes, splitUk, summary, wantedCodes } from './logic'
 import PinPicker from './PinPicker'
 import PlaceEditor from './PlaceEditor'
 import type { LogPlace, Pin } from './types'
 import { useGlobeData } from './useGlobeData'
+import { countryAt, loadWorld, type World } from './world'
 
 const LOOK_KEY = 'tp_globe_look'
 
@@ -38,7 +39,7 @@ type Open =
   | { what: 'country'; code: string }
   | { what: 'place'; place: LogPlace; isNew: boolean }
   | { what: 'pin' }
-  | { what: 'list' }
+  | { what: 'list'; find: boolean }
   | null
 
 export default function GlobePage() {
@@ -49,8 +50,27 @@ export default function GlobePage() {
   const [look, setLook] = useState<Look>(savedLook)
   const [open, setOpen] = useState<Open>(null)
 
-  const been = useMemo(() => data.been.map((b) => b.country_code), [data.been])
-  const want = useMemo(() => wantedCodes(data.items, data.marks, data.been), [data.items, data.marks, data.been])
+  // The shapes tell which part of the UK a pin is in. The map shows its own message if they won't load.
+  const [world, setWorld] = useState<World | null>(null)
+  useEffect(() => {
+    loadWorld().then(setWorld, () => {})
+  }, [])
+  const codeOf = useCallback(
+    (r: { country_code: string | null; lat: number | null; lng: number | null }) => {
+      if (r.country_code !== 'GB' || !world || r.lat === null || r.lng === null) return r.country_code
+      const at = countryAt(world, r.lng, r.lat)
+      return at?.startsWith('GB-') ? at : 'GB'
+    },
+    [world],
+  )
+
+  const beenRows = useMemo(() => {
+    const uk = data.items.find((i) => i.item_key === 'GB')?.id
+    const pinned = data.places.map((p) => ({ country_code: codeOf(p) ?? '', years: p.years }))
+    return splitUk(data.been, pinned, data.marks.some((m) => m.list_item_id === uk && m.state === 'been'))
+  }, [data.been, data.places, data.items, data.marks, codeOf])
+  const been = useMemo(() => beenRows.map((b) => b.country_code), [beenRows])
+  const want = useMemo(() => wantedCodes(data.items, data.marks, beenRows), [data.items, data.marks, beenRows])
   const notes = useMemo(() => pinnedNotes(data.notes), [data.notes])
   const un = useMemo(() => new Set(data.items.filter((i) => i.extra.un).map((i) => i.item_key)), [data.items])
 
@@ -59,6 +79,10 @@ export default function GlobePage() {
   const openPlace = (id: string) => {
     const place = data.places.find((p) => p.id === id)
     if (place) setOpen({ what: 'place', place, isNew: false })
+  }
+  const showCountry = (c: string) => {
+    setOpen({ what: 'country', code: c })
+    globe.current?.showCountry(c)
   }
   function chooseLook(next: Look) {
     setLook(next)
@@ -91,7 +115,7 @@ export default function GlobePage() {
 
       <div className="globe-top">
         <h1>Globe</h1>
-        {loaded && !listMissing && <p role="status">{summary(data.been, un)}</p>}
+        {loaded && !listMissing && <p role="status">{summary(beenRows, un)}</p>}
         {listMissing && <p role="status">Country ticks need one more database step (S001_countries.sql).</p>}
         {loadFailed && (
           <p className="error" role="alert">
@@ -108,12 +132,13 @@ export default function GlobePage() {
           <CountryCard
             key={`${code}-${mark?.id ?? ''}-${mark?.years.join() ?? ''}`}
             code={code}
-            been={data.been.find((b) => b.country_code === code)}
+            been={beenRows.find((b) => b.country_code === code)}
             mark={mark}
-            places={data.places.filter((p) => p.country_code === code)}
-            notes={data.notes.filter((n) => n.country_code === code && n.status !== 'done' && n.status !== 'dropped')}
+            places={data.places.filter((p) => codeOf(p) === code)}
+            notes={data.notes.filter((n) => codeOf(n) === code && n.status !== 'done' && n.status !== 'dropped')}
             lockedReason={offlineReason ?? (item ? null : loaded ? "Ticks aren't set up for this one yet." : 'Loading…')}
             onMark={(next) => (item ? setMark(item.id, mark, next) : Promise.resolve())}
+            onCountry={showCountry}
             onPlace={openPlace}
             onNote={openNote}
             onClose={close}
@@ -127,10 +152,13 @@ export default function GlobePage() {
               </button>
             </div>
             <div className="globe-row">
-              <button type="button" className="btn btn-primary" disabled={!online} onClick={() => setOpen({ what: 'pin' })}>
+              <button type="button" className="btn btn-primary" onClick={() => setOpen({ what: 'list', find: true })}>
+                Tick a country
+              </button>
+              <button type="button" className="btn" disabled={!online} onClick={() => setOpen({ what: 'pin' })}>
                 Add a place
               </button>
-              <button type="button" className="btn" onClick={() => setOpen({ what: 'list' })}>
+              <button type="button" className="btn" onClick={() => setOpen({ what: 'list', find: false })}>
                 My list
               </button>
             </div>
@@ -154,13 +182,12 @@ export default function GlobePage() {
       )}
       {open?.what === 'list' && (
         <BeenList
-          been={data.been}
+          find={open.find}
+          been={beenRows}
           want={want}
           places={data.places}
-          onCountry={(c) => {
-            setOpen({ what: 'country', code: c })
-            globe.current?.showCountry(c)
-          }}
+          codeOf={codeOf}
+          onCountry={showCountry}
           onPlace={openPlace}
           onClose={close}
         />

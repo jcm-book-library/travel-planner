@@ -9,7 +9,7 @@ const input = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const mapshaper = (await import(process.env.MAPSHAPER ?? 'mapshaper')).default
 const countriesTs = readFileSync(new URL('../src/lib/countries.ts', import.meta.url), 'utf8')
 const COUNTRIES = [...countriesTs.matchAll(/\["([A-Z]{2})", "(.+)"\]/g)].map((m) => [m[1], m[2]])
-const known = new Set(COUNTRIES.map(([c]) => c))
+const known = new Set([...COUNTRIES.map(([c]) => c), 'GB-ENG', 'GB-NIR', 'GB-SCT', 'GB-WLS'])
 
 // Territories the source files under their parent, by administering unit.
 const BY_ADMIN = {
@@ -23,6 +23,8 @@ const BY_SUBUNIT = {
   Crimea: 'UA', Somaliland: 'SO', 'Northern Cyprus': 'CY', 'Cyprus No Mans Area': 'CY',
   'Dhekelia Sovereign Base Area': 'CY', 'Akrotiri Sovereign Base Area': 'CY',
   'US Naval Base Guantanamo Bay': 'CU', 'Baykonur Cosmodrome': 'KZ',
+  // The UK is drawn as its four countries.
+  England: 'GB-ENG', 'Northern Ireland': 'GB-NIR', Scotland: 'GB-SCT', Wales: 'GB-WLS',
   'Korean Demilitarized Zone (south)': 'KR', 'Korean Demilitarized Zone (north)': 'KP',
 }
 const codeOf = (p) => {
@@ -52,6 +54,7 @@ function area(r) {
 }
 best.TK ??= { lng: -171.85, lat: -9.17, size: 0 } // too small for the source file
 Object.assign(best.SH, { lng: -5.71, lat: -15.96 }) // Saint Helena itself, not Tristan da Cunha
+best.GB = { continent: 'Europe', lng: -1.4, lat: 52.61, size: 31 } // list entry only; its shape is the four above
 for (const [code] of COUNTRIES) {
   if (!best[code]) throw new Error(`No shape for ${code}`)
   best[code].continent = PLACED[code] ?? best[code].continent

@@ -36,7 +36,7 @@ export default function PinPicker({ start, onUse, onRemove, onClose }: Props) {
       lng: Number(pin.lng.toFixed(5)),
       label: found?.label ?? '',
       // The look-up knows the coastline better than our simplified shapes.
-      country_code: found?.country_code ?? country,
+      country_code: found?.country_code ?? country?.slice(0, 2) ?? null,
     })
   }
 

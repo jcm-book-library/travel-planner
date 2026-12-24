@@ -34,6 +34,26 @@ export const CONTINENTS: Record<string, View> = {
   Antarctica: { lng: 0, lat: -84, span: 90 },
 }
 
+// Too small for the source shapes (it collapses to nothing), so a rough outline drawn by hand.
+const VATICAN: Position[] = [
+  [12.4458, 41.90202],
+  [12.44763, 41.90316],
+  [12.44892, 41.90489],
+  [12.45057, 41.90635],
+  [12.45302, 41.90663],
+  [12.45534, 41.9074],
+  [12.45571, 41.90626],
+  [12.45767, 41.90571],
+  [12.45767, 41.9033],
+  [12.4584, 41.90225],
+  [12.4576, 41.90134],
+  [12.4562, 41.90161],
+  [12.45461, 41.90125],
+  [12.45442, 41.9002],
+  [12.44812, 41.90088],
+  [12.4458, 41.90202],
+]
+
 let loading: Promise<World> | null = null
 
 export function loadWorld(): Promise<World> {
@@ -55,6 +75,9 @@ export function buildWorld(topo: Topology): World {
   const features = fc.features
     .filter((f) => f.geometry)
     .map((f) => ({ ...f, properties: { ...f.properties, code: String(f.id ?? '') } }) as Shape)
+    .map((f): Shape => (f.id === 'VA' ? { ...f, geometry: { type: 'Polygon', coordinates: [VATICAN] } } : f))
+    // Last, so it's drawn on top of Italy, which has no hole for it.
+    .sort((a, b) => Number(a.id === 'VA') - Number(b.id === 'VA'))
   return {
     shapes: { type: 'FeatureCollection', features },
     labels: {
@@ -89,7 +112,8 @@ function viewOf(f: Shape): View {
 }
 
 export function countryView(world: World, code: string): View | null {
-  const f = world.shapes.features.find((x) => x.properties.code === code)
+  const wanted = code === 'GB' ? 'GB-ENG' : code // the UK is drawn as its four countries
+  const f = world.shapes.features.find((x) => x.properties.code === wanted)
   return f ? viewOf(f) : null
 }
 
@@ -106,7 +130,8 @@ function inRing(ring: Position[], x: number, y: number): boolean {
 /** The country at a point, or null at sea. */
 export function countryAt(world: World, lng: number, lat: number): string | null {
   const x = ((((lng + 180) % 360) + 360) % 360) - 180
-  for (const f of world.shapes.features) {
+  // What's drawn on top is what gets tapped.
+  for (const f of [...world.shapes.features].reverse()) {
     if (!f.properties.code) continue
     // Even-odd over all rings, so enclaves (Lesotho, San Marino) are holes.
     if (polygons(f).some((rings) => rings.filter((r) => inRing(r, x, lat)).length % 2 === 1)) return f.properties.code

@@ -252,13 +252,33 @@ export const COUNTRIES: ReadonlyArray<readonly [code: string, name: string]> = [
   ["ZW", "Zimbabwe"],
 ]
 
-const byCode = new Map(COUNTRIES)
+// The UK's four countries. Ticked and coloured on their own; places and notes store 'GB',
+// because the database keeps two-letter codes there.
+export const UK_NATIONS: ReadonlyArray<readonly [code: string, name: string]> = [
+  ["GB-ENG", "England"],
+  ["GB-NIR", "Northern Ireland"],
+  ["GB-SCT", "Scotland"],
+  ["GB-WLS", "Wales"],
+]
+
+/** What can be ticked: every country, with the UK as its four. */
+export const TICKABLE = [...COUNTRIES.filter(([code]) => code !== "GB"), ...UK_NATIONS].sort((a, b) =>
+  a[1].localeCompare(b[1], "en"),
+)
+
+const byCode = new Map([...COUNTRIES, ...UK_NATIONS])
 
 export function countryName(code: string | null | undefined): string {
   return (code && byCode.get(code)) || ""
 }
 
 // Emoji flag from the two letters; shows as letters on devices without flag emoji.
+// England, Scotland and Wales have their own flag emoji; Northern Ireland has none.
 export function flagEmoji(code: string): string {
+  if (code === "GB-NIR") return ""
+  if (code.startsWith("GB-")) {
+    const tags = [...code.replace("-", "").toLowerCase()].map((ch) => 0xe0000 + ch.charCodeAt(0))
+    return String.fromCodePoint(0x1f3f4, ...tags, 0xe007f)
+  }
   return String.fromCodePoint(...[...code.toUpperCase()].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65))
 }

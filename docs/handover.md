@@ -4,10 +4,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 
 ## Where things stand
 - **Live:** https://jcm-book-library.github.io/travel-planner/ (built by `.github/workflows/pages.yml` from `main`).
-- **Milestones 1 (shell) and 2 (notes):** merged and live.
-- **Milestone 3 (globe):** built on branch `claude/pensive-fermi-52m28l`, not merged.
+- **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
 - **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
-- **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. **`supabase/planner/seed/S001_countries.sql` has not**: country ticks need it. Tested on a throwaway Postgres with a two-user check.
+- **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. `supabase/planner/seed/S001_countries.sql` has been run too, and ticking a country works on the owner's iPhone (24 Dec 26). Tested on a throwaway Postgres with a two-user check.
 - **Sign-in:** email + password; sign-ups are off. GitHub variables `VITE_SUPABASE_URL` (no `/rest/v1/`) and `VITE_SUPABASE_ANON_KEY`.
 
 ## The globe: how it's put together (`src/features/globe/`)
@@ -18,8 +17,11 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - At whole-globe view a tap goes to the continent; closer in it opens the country, place or note.
 - The map library loads only with the Globe tab or a pin.
 
+- The UK is four shapes and four ticks (`GB-SCT` and so on). Places and notes still store `GB`; the pin says which part (`splitUk` in `logic.ts`). An old UK tick stays in My list as "which part?" until removed.
+- `supabase/planner/seed/S002_uk_countries.sql` has been run (24 Dec 26).
+
 ## Not yet checked
-- Nothing in notes or the globe has been tried against the real database from a session.
+- Notes, places and pins against the real database (country ticks work).
 - On the iPhone: pinch and drag on the globe, the pin picker, offline notes, the quick-add bar with the keyboard open.
 - Only the satellite look shows town names (EOX overlay); plain shows country names only.
 
