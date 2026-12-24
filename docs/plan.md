@@ -21,9 +21,14 @@ Three lists, the same way as the owner's other apps:
 
 ### Memories (Owner)
 - What gets logged: **countries**, **towns and cities**, **restaurants**, **sites** (UNESCO, stadiums and so on).
-- Each of those has a page to itself, used as a way to tell stories.
+- Each of those has a page to itself, used as a way to tell stories. (Open: separate pages, or filters inside Where and When?)
+- **Where / When**, two headings to toggle between:
+  - **Where:** spin the globe, tap a country, zoom around and tap places.
+  - **When:** a date list to scroll, for "what was the trip I did in 2019?"
+- **Repeat visits count.** The same hotel four times shows as four visits, with a counter and each date.
+- **Odd details are the gold:** where I worked at the time, people I met, people I travelled with, odd things we did, animals I saw.
 - Tapping a place shows the date I went and who I went with (photos: see Shiny Things). That goes for anywhere, not only restaurants.
-- An **Insights** page, like the owner's other apps: storytelling with data, not just standard graphs.
+- An **Insights** page, like the owner's other apps: storytelling with data, not just standard graphs. The model is the sports app: one vividly remembered match (the conditions, the tiny crowd, one particular kick) led to stats built around memories.
 
 ### Later (Owner)
 - One-stop travel app: enter bookings (hotels, flights, trains, restaurants, meet-ups), get an itinerary to use while travelling, and have fun planning.
@@ -33,11 +38,14 @@ Three lists, the same way as the owner's other apps:
 ### What this means for the data (Suggested)
 - Places hold **years only** today. "When did I go" needs a real date that can be rough: a day, a month or just a year.
 - One place, many visits: each visit has its own date, who with, and a note.
-- Restaurants are only a kind of note today, not a kind of place I've been.
+- Restaurants and hotels aren't kinds of place I've been today (a restaurant can only be a note).
+- "When" needs visits grouped into past trips, so 2019 opens as a trip and not a pile of dots.
+- Life chapters with rough start and end dates (a job, a home) that visits fall into on their own, so "where I worked at the time" is entered once.
+- A memory is free text first. People, animals and so on are optional tags on it, so Insights can count them without a long form to fill in.
 
 ### Still to work through
 1. **February trip:** the Companion was meant to have a basic version for it. What must work by then, and in which app?
-2. **Insights:** which stories are worth telling?
+2. **Insights:** which stories are worth telling? Start from a few real memories and see what they have in common.
 3. **Old memories:** how much of the past to enter, and how to make that quick?
 4. **Saved places:** what is in Google Maps and Apple Maps now, and what is worth keeping?
 5. **Sharing:** with whom, and do they only look or add their own? Everything is private to the owner today.
