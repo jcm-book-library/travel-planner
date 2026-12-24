@@ -1,12 +1,12 @@
 # Handover (24 Dec 26, after the globe)
 
-Start a new session by reading `CLAUDE.md`, then `docs/direction.md`, then this file.
+Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 
 ## Where things stand
 - **Live:** https://jcm-book-library.github.io/travel-planner/ (built by `.github/workflows/pages.yml` from `main`).
 - **Milestones 1 (shell) and 2 (notes):** merged and live.
 - **Milestone 3 (globe):** built on branch `claude/pensive-fermi-52m28l`, not merged.
-- **On hold:** lists, stats and trips, until the direction discussion (`docs/direction.md`).
+- **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
 - **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. **`supabase/planner/seed/S001_countries.sql` has not**: country ticks need it. Tested on a throwaway Postgres with a two-user check.
 - **Sign-in:** email + password; sign-ups are off. GitHub variables `VITE_SUPABASE_URL` (no `/rest/v1/`) and `VITE_SUPABASE_ANON_KEY`.
 
@@ -23,9 +23,8 @@ Start a new session by reading `CLAUDE.md`, then `docs/direction.md`, then this 
 - On the iPhone: pinch and drag on the globe, the pin picker, offline notes, the quick-add bar with the keyboard open.
 - Only the satellite look shows town names (EOX overlay); plain shows country names only.
 
-## Small open choices
-- Tag and status filter chips for notes: ask the owner.
-- Free-tier watch: a keep-awake job so Supabase doesn't pause after 7 days unused.
+## Ideas and small fixes
+In `docs/plan.md`: The Plan, Shiny Things and Refinement.
 
 ## Forgot password
 Don't delete and re-create the user (notes would be lost). In the SQL editor:

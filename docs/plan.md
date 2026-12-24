@@ -1,0 +1,53 @@
+# The plan
+
+Three lists, the same way as the owner's other apps:
+- **The Plan:** everything mapped out, even things far off.
+- **Shiny Things:** good ideas that can't be done yet, or need a lot of work.
+- **Refinement:** thoughts about the working app, saved up and done together every week or month instead of one at a time.
+
+> **For Claude:** when the owner throws out an idea, put it in one of these lists; don't build it on the spot. The owner's words are marked "Owner". Anything marked "Suggested" is not agreed.
+
+## The Plan
+
+### Why (Owner, 24 Dec 26)
+- A visual record of where I've been, to reminisce over or to look up something I've done.
+- **Marking the time and place matters most.** Something can feel like a month ago and be 18 months, or feel like 20 years ago and be 8. You lose track of where you are over time.
+- Background: about 12 apps came out of a rush of ideas and many went unused. Merging them and digging into the how and why left 4 that are used regularly. Same approach here.
+
+### Decided
+- **One app.** The Planner and the Travel Companion merge, even if trip planning waits for later.
+- The globe is the centrepiece.
+- Look: clean, polished, minimalist and modern. Darker mode with lighter, close-to-highlighter colours for buttons and border lines: green, yellow, blue, purple, pink.
+
+### Memories (Owner)
+- What gets logged: **countries**, **towns and cities**, **restaurants**, **sites** (UNESCO, stadiums and so on).
+- Each of those has a page to itself, used as a way to tell stories.
+- Tapping a place shows the date I went and who I went with (photos: see Shiny Things). That goes for anywhere, not only restaurants.
+- An **Insights** page, like the owner's other apps: storytelling with data, not just standard graphs.
+
+### Later (Owner)
+- One-stop travel app: enter bookings (hotels, flights, trains, restaurants, meet-ups), get an itinerary to use while travelling, and have fun planning.
+- Bring in places saved in Google Maps and Apple Maps.
+- Sharing with close family and friends, from countries down to where to eat.
+
+### What this means for the data (Suggested)
+- Places hold **years only** today. "When did I go" needs a real date that can be rough: a day, a month or just a year.
+- One place, many visits: each visit has its own date, who with, and a note.
+- Restaurants are only a kind of note today, not a kind of place I've been.
+
+### Still to work through
+1. **February trip:** the Companion was meant to have a basic version for it. What must work by then, and in which app?
+2. **Insights:** which stories are worth telling?
+3. **Old memories:** how much of the past to enter, and how to make that quick?
+4. **Saved places:** what is in Google Maps and Apple Maps now, and what is worth keeping?
+5. **Sharing:** with whom, and do they only look or add their own? Everything is private to the owner today.
+6. **Bookings:** private details; today's rules keep them out of the Planner.
+7. **Look:** which colour means what?
+
+## Shiny Things
+- **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
+
+## Refinement
+- Pin look-ups can give a name broader than the town, such as a municipality.
+- Tag and status filter chips for notes.
+- A keep-awake job so Supabase doesn't pause after 7 days unused.

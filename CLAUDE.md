@@ -15,7 +15,7 @@
 - **Out of scope:** bookings, money tracking, photos.
 
 ## Direction (owner, 24 Dec 26): read this first
-> **The Planner and the Companion become one app.** Decided in principle; how and when is **not** worked out. Don't start merging, and don't build lists, stats or trips, until the owner has been through the why/what/how discussion (`docs/direction.md`). Where the older sections below assume two apps or rule out bookings, this wins.
+> **The Planner and the Companion become one app.** Decided in principle; how and when is **not** worked out. Don't start merging, and don't build lists, stats or trips, until the owner has been through the why/what/how discussion (`docs/plan.md`). `docs/plan.md` has three lists (The Plan, Shiny Things, Refinement): new ideas go there, not straight into the app. Where the older sections below assume two apps or rule out bookings, this wins.
 
 ## Priorities (changed 27 Nov 26)
 - **The Planner comes first.** The owner wants it running soon, mainly to **record things**: notes (restaurants, things to do, places, links) and where they've been.
