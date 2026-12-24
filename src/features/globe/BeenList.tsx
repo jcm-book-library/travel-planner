@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { countryName } from '../../lib/countries'
+import { formatYears } from '../../lib/dates'
+import { CountryList, countryText } from '../notes/CountryPicker'
+import Sheet from '../notes/Sheet'
+import type { BeenCountry, LogPlace } from './types'
+
+interface Props {
+  been: BeenCountry[]
+  want: string[]
+  places: LogPlace[]
+  onCountry: (code: string) => void
+  onPlace: (id: string) => void
+  onClose: () => void
+}
+
+/** The globe as lists: countries, then places, years beside each. Also the way to tick without the map. */
+export default function BeenList({ been, want, places, onCountry, onPlace, onClose }: Props) {
+  const [finding, setFinding] = useState(false)
+  const byName = (a: string, b: string) => countryName(a).localeCompare(countryName(b))
+  const row = (code: string, detail: string) => (
+    <li key={code}>
+      <button type="button" onClick={() => onCountry(code)}>
+        {countryText(code)} <span className="muted">{detail}</span>
+      </button>
+    </li>
+  )
+
+  if (finding) {
+    return (
+      <Sheet key="find" label="Find a country" onClose={() => setFinding(false)}>
+        <div className="sheet-head">
+          <button type="button" className="btn-link" onClick={() => setFinding(false)}>
+            Back
+          </button>
+        </div>
+        <CountryList onPick={(code) => code && onCountry(code)} />
+      </Sheet>
+    )
+  }
+
+  return (
+    <Sheet key="list" label="My list" onClose={onClose}>
+      <div className="sheet-head">
+        <button type="button" className="btn-link" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <button type="button" className="btn" onClick={() => setFinding(true)}>
+        Find a country to tick
+      </button>
+
+      <h2 className="group-title">Countries I've been to ({been.length})</h2>
+      {!been.length && <p className="muted">None yet. Tick a country or add a place.</p>}
+      <ul className="card-list">
+        {[...been]
+          .sort((a, b) => byName(a.country_code, b.country_code))
+          .map((b) => row(b.country_code, formatYears(b.years)))}
+      </ul>
+
+      <h2 className="group-title">Places ({places.length})</h2>
+      <ul className="card-list">
+        {places.map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => onPlace(p.id)}>
+              {p.name}{' '}
+              <span className="muted">
+                {[p.country_code && countryName(p.country_code), formatYears(p.years)].filter(Boolean).join(' · ')}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {want.length > 0 && (
+        <>
+          <h2 className="group-title">Want to go ({want.length})</h2>
+          <ul className="card-list">{[...want].sort(byName).map((c) => row(c, ''))}</ul>
+        </>
+      )}
+    </Sheet>
+  )
+}

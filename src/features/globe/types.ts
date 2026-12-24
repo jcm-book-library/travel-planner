@@ -1,0 +1,58 @@
+// Rows from supabase/planner/P001_globe.sql, cut down to what the globe uses.
+
+export const PLACE_KINDS = ['city', 'town', 'site', 'venue', 'nature', 'home', 'other'] as const
+export type PlaceKind = (typeof PLACE_KINDS)[number]
+
+export const PLACE_KIND_LABELS: Record<PlaceKind, string> = {
+  city: 'City',
+  town: 'Town',
+  site: 'Sight',
+  venue: 'Venue',
+  nature: 'Nature',
+  home: 'Home',
+  other: 'Other',
+}
+
+/** Somewhere I've been (table `log_places`). */
+export interface LogPlace {
+  id: string
+  name: string
+  kind: PlaceKind
+  country_code: string | null
+  lat: number | null
+  lng: number | null
+  years: number[]
+  note: string | null
+}
+
+/** One entry on the built-in countries list (table `list_items`). */
+export interface CountryItem {
+  id: string
+  item_key: string // ISO code
+  extra: { un?: boolean; continent?: string }
+}
+
+/** My tick on a list item (table `marks`). */
+export interface Mark {
+  id: string
+  list_item_id: string
+  state: 'been' | 'want'
+  years: number[]
+}
+
+/** A row of the `my_countries` view. */
+export interface BeenCountry {
+  country_code: string
+  years: number[]
+}
+
+export interface Point {
+  lat: number
+  lng: number
+}
+
+/** What dropping a pin tells us. Label and country are blank when not known. */
+export interface Pin extends Point {
+  label: string
+  country_code: string | null
+}

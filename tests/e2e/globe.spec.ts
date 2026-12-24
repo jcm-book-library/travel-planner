@@ -1,0 +1,142 @@
+import { test, expect, type Page } from '@playwright/test'
+
+// Runs without a database, so ticks and places live in memory. All data is made up.
+// Outside services are faked, so tests never call them.
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function open(page: Page) {
+  const seen = { lookups: 0, tiles: 0 }
+  await page.route('https://nominatim.openstreetmap.org/**', (r) => {
+    seen.lookups++
+    return r.fulfill({
+      json: { address: { town: 'Madeupton', country_code: 'au' } },
+      headers: { 'access-control-allow-origin': '*' },
+    })
+  })
+  await page.route('https://tiles.maps.eox.at/**', (r) => {
+    seen.tiles++
+    return r.fulfill({ body: PIXEL, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } })
+  })
+  await page.goto('./')
+  await expect(page.locator('.globe-map[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+  return seen
+}
+
+async function findCountry(page: Page, name: string) {
+  await page.getByRole('button', { name: 'My list' }).click()
+  await page.getByRole('button', { name: 'Find a country to tick' }).click()
+  await page.getByRole('searchbox', { name: 'Search countries' }).fill(name)
+  await page.getByRole('dialog').getByRole('button', { name }).click()
+}
+
+async function tapMiddle(page: Page) {
+  const box = (await page.locator('.globe-canvas').last().boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+const noSidewaysScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+for (const [name, width, height, scheme] of [
+  ['phone', 390, 844, 'dark'],
+  ['desktop', 1280, 800, 'light'],
+] as const) {
+  test.describe(`globe ${name} ${scheme}`, () => {
+    test.use({ viewport: { width, height }, colorScheme: scheme, serviceWorkers: 'block', reducedMotion: 'reduce' })
+
+    test('tick a country, add years, untick', async ({ page }) => {
+      await open(page)
+      await findCountry(page, 'Austria')
+      const card = page.getByRole('region', { name: 'Country' })
+      await card.getByRole('button', { name: 'Want to go' }).click()
+      await expect(card.getByRole('button', { name: '✓ Want to go' })).toBeVisible()
+      await card.getByRole('button', { name: 'Been' }).click()
+      await expect(page.getByText('1 country · <1% of the UN 193')).toBeVisible()
+      await card.getByLabel('Years').fill('20144')
+      await card.getByRole('button', { name: 'Save years' }).click()
+      await expect(card.getByRole('alert')).toBeVisible()
+      await card.getByLabel('Years').fill('2019, 2014')
+      await card.getByRole('button', { name: 'Save years' }).click()
+      await expect(card.getByText('Been · 2014, 2019')).toBeVisible()
+      await noSidewaysScroll(page)
+      await card.getByRole('button', { name: '✓ Been' }).click()
+      await card.getByRole('button', { name: 'Remove' }).click()
+      await expect(page.getByText('0 countries')).toBeVisible()
+    })
+
+    test('a tap on the whole globe goes to the continent, the next opens the country', async ({ page }) => {
+      await open(page)
+      await tapMiddle(page)
+      await expect(page.getByRole('region', { name: 'Country' })).toBeHidden()
+      await page.waitForTimeout(500)
+      await tapMiddle(page)
+      await expect(page.getByRole('heading', { name: 'Australia' })).toBeVisible()
+    })
+
+    test('drop a pin, save the place, edit and delete it', async ({ page }) => {
+      const seen = await open(page)
+      await page.getByRole('button', { name: 'Add a place' }).click()
+      const picker = page.getByRole('dialog', { name: 'Drop a pin' })
+      await expect(picker.locator('[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+      await expect(picker.getByRole('button', { name: 'Use this pin' })).toBeDisabled()
+      await tapMiddle(page)
+      await expect(picker.getByText(/Pin in .*Australia/)).toBeVisible()
+      expect(seen.lookups).toBe(0)
+      await picker.getByRole('button', { name: 'Use this pin' }).click()
+      const editor = page.getByRole('dialog', { name: 'Add a place' })
+      await expect(editor.getByLabel('Name')).toHaveValue('Madeupton')
+      expect(seen.lookups).toBe(1)
+      await editor.getByLabel('Years').fill('2016')
+      await noSidewaysScroll(page)
+      await editor.getByRole('button', { name: 'Save' }).first().click()
+      await expect(page.getByText('1 country · <1%')).toBeVisible()
+
+      await page.getByRole('button', { name: 'My list' }).click()
+      await page.getByRole('button', { name: /Madeupton/ }).click()
+      const edit = page.getByRole('dialog', { name: 'Edit place' })
+      await edit.getByRole('button', { name: 'Delete' }).click()
+      await edit.getByRole('button', { name: 'Delete place' }).click()
+      await expect(page.getByText('0 countries')).toBeVisible()
+    })
+
+    test('satellite look loads tiles, shows the credit and is remembered', async ({ page }) => {
+      const seen = await open(page)
+      expect(seen.tiles).toBe(0)
+      await page.getByRole('button', { name: 'Satellite' }).click()
+      await expect(page.getByText(/by EOX/)).toBeVisible()
+      await expect.poll(() => seen.tiles).toBeGreaterThan(0)
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Satellite' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    test('a note gets a pin and shows on the globe', async ({ page }) => {
+      await open(page)
+      await page.getByRole('link', { name: 'Notes' }).click()
+      const field = page.getByRole('textbox', { name: 'Add a note' })
+      await field.fill('Made-up noodle bar')
+      await field.press('Enter')
+      await page.getByRole('button', { name: 'Made-up noodle bar' }).first().click()
+      await page.getByRole('button', { name: 'Add a pin' }).click()
+      const picker = page.getByRole('dialog', { name: 'Drop a pin' })
+      await expect(picker.locator('[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+      await tapMiddle(page)
+      await picker.getByRole('button', { name: 'Use this pin' }).click()
+      const editor = page.getByRole('dialog', { name: 'Edit note' })
+      await expect(editor.getByLabel('Place')).toHaveValue('Madeupton')
+      await editor.getByRole('button', { name: 'Done' }).first().click()
+
+      await page.getByRole('link', { name: 'Globe' }).click()
+      await expect(page.locator('[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+      await tapMiddle(page) // to the continent
+      await page.waitForTimeout(500)
+      await findCountry(page, 'Australia')
+      await page.getByRole('region', { name: 'Country' }).getByRole('button', { name: /Made-up noodle bar/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
+      await page.getByRole('button', { name: 'Close' }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Globe' })).toBeVisible()
+    })
+  })
+}

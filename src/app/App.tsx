@@ -1,12 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AuthGate from '../features/auth/AuthGate'
-import GlobePage from '../features/globe/GlobePage'
 import NotesPage from '../features/notes/NotesPage'
 import TripsPage from '../features/trips/TripsPage'
 import StatsPage from '../features/stats/StatsPage'
 import NotConnectedBanner from '../components/NotConnectedBanner'
 import OfflineBanner from '../components/OfflineBanner'
 import BottomNav from './BottomNav'
+
+// Loaded on its own, so Notes opens without waiting for the map library.
+const GlobePage = lazy(() => import('../features/globe/GlobePage'))
 
 export default function App() {
   return (
@@ -17,12 +20,12 @@ export default function App() {
           <OfflineBanner />
           <main>
             <Routes>
-              <Route path="/" element={<Navigate to="/notes" replace />} />
-              <Route path="/globe" element={<GlobePage />} />
+              <Route path="/" element={<Navigate to="/globe" replace />} />
+              <Route path="/globe" element={<Suspense fallback={null}><GlobePage /></Suspense>} />
               <Route path="/notes" element={<NotesPage />} />
               <Route path="/trips" element={<TripsPage />} />
               <Route path="/stats" element={<StatsPage />} />
-              <Route path="*" element={<Navigate to="/notes" replace />} />
+              <Route path="*" element={<Navigate to="/globe" replace />} />
             </Routes>
           </main>
           <BottomNav />

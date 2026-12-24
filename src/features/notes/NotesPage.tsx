@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { isConfigured } from '../../lib/supabase'
 import { useSession } from '../auth/useSession'
+import { cachedNotes, cacheNotes } from './cache'
 import { makeNote } from './capture'
 import { CountryList, countryText } from './CountryPicker'
 import { filterNotes, groupNotes, knownTags } from './filter'
@@ -19,9 +21,6 @@ const KIND_FILTERS: [NoteKind, string][] = [
   ['place', 'Places'],
   ['link', 'Links'],
 ]
-
-// The last list, kept so coming back to the tab is instant. Without a database it is the only copy.
-let cache: { userId: string; notes: Note[] } | null = null
 
 function asNote(n: NewNote, userId: string): Note {
   return {
@@ -53,11 +52,15 @@ export default function NotesPage() {
   const userId = isConfigured ? (session?.user.id ?? null) : 'local'
   const online = useOnline()
 
-  const [notes, setNotes] = useState<Note[]>(() => (cache && (!userId || cache.userId === userId) ? cache.notes : []))
+  const [notes, setNotes] = useState<Note[]>(() => cachedNotes(userId))
   const [loaded, setLoaded] = useState(!isConfigured)
   const [loadFailed, setLoadFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  // The globe opens a note by passing its id along.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const fromGlobe = (location.state as { openNote?: string } | null)?.openNote ?? null
+  const [editingId, setEditingId] = useState<string | null>(fromGlobe)
   const [kind, setKind] = useState<NoteKind | null>(null)
   const [country, setCountry] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -108,7 +111,7 @@ export default function NotesPage() {
   }, [reload])
 
   useEffect(() => {
-    if (userId && loaded) cache = { userId, notes }
+    if (userId && loaded) cacheNotes(userId, notes)
   }, [userId, loaded, notes])
 
   // Keep the end of the list clear of the quick add bar, whatever its height.
@@ -300,7 +303,10 @@ export default function NotesPage() {
           lockedReason={lockedReason}
           onSave={(patch) => save(editing.id, patch)}
           onDelete={() => remove(editing.id)}
-          onClose={() => setEditingId(null)}
+          onClose={() => {
+            setEditingId(null)
+            if (fromGlobe) navigate('/globe', { replace: true })
+          }}
         />
       )}
     </>

@@ -104,6 +104,8 @@ The mock-up's single image is too blurry up close, so the real app streams satel
 
 The plain globe needs no tiles at all.
 
+**Built 24 Dec 26 with EOX:** pictures from the 2025 set (CC BY-NC-SA 4.0, non-commercial) plus EOX's OpenStreetMap names overlay. Checked against the live service: no key, works from our web address.
+
 ## Globe technology (options)
 | Option | Look | Trade-off |
 |---|---|---|

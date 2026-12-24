@@ -1,0 +1,81 @@
+import type { Topology } from 'topojson-specification'
+import { describe, expect, it, vi, afterEach } from 'vitest'
+import worldText from '../../src/features/globe/world.topo.json?raw'
+import { COUNTRIES } from '../../src/lib/countries'
+import { readReply, reverseLookup } from '../../src/lib/geocode'
+import { countriesFrom, parseYears, pinnedNotes, summary, wantedCodes } from '../../src/features/globe/logic'
+import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
+import type { CountryItem, LogPlace, Mark } from '../../src/features/globe/types'
+import type { Note } from '../../src/features/notes/types'
+
+const items: CountryItem[] = ['AT', 'LI', 'GL'].map((c) => ({ id: `id-${c}`, item_key: c, extra: { un: c !== 'GL' } }))
+const mark = (c: string, state: Mark['state'], years: number[] = []): Mark => ({ id: `m-${c}`, list_item_id: `id-${c}`, state, years })
+const place = (country_code: string | null, years: number[]): LogPlace => ({
+  id: 'p', name: 'Made-up town', kind: 'town', country_code, lat: 1, lng: 1, years, note: null,
+})
+
+describe('years', () => {
+  it('reads, sorts and drops repeats', () => {
+    expect(parseYears(' 2019, 2014 2019', 2026)).toEqual([2014, 2019])
+    expect(parseYears('', 2026)).toEqual([])
+  })
+  it('refuses typos and the future', () => {
+    for (const bad of ['201', 'x', '2027', '1899', '2014, 20199']) expect(parseYears(bad, 2026)).toBeNull()
+  })
+})
+
+describe('countries', () => {
+  it('counts ticks and places together, not wishes', () => {
+    const been = countriesFrom(items, [mark('AT', 'been', [2019]), mark('LI', 'want')], [place('AT', [2014]), place(null, [2001])])
+    expect(been).toEqual([{ country_code: 'AT', years: [2014, 2019] }])
+  })
+  it('drops a wish once I have been', () => {
+    const marks = [mark('AT', 'want'), mark('LI', 'want')]
+    expect(wantedCodes(items, marks, [{ country_code: 'AT', years: [] }])).toEqual(['LI'])
+  })
+  it('counts only UN members in the %', () => {
+    const un = new Set(['AT', 'LI'])
+    expect(summary([], un)).toBe('0 countries · 0% of the UN 193')
+    expect(summary([{ country_code: 'AT', years: [] }, { country_code: 'GL', years: [] }], un)).toBe(
+      '1 country · <1% of the UN 193 · 1 territory',
+    )
+  })
+  it('pins only open notes that have a point', () => {
+    const n = (id: string, lat: number | null, status: string) => ({ id, lat, lng: lat, status }) as Note
+    expect(pinnedNotes([n('a', 0, 'inbox'), n('b', null, 'inbox'), n('c', 1, 'done')]).map((x) => x.id)).toEqual(['a'])
+  })
+})
+
+describe('world shapes', () => {
+  const world = buildWorld(JSON.parse(worldText) as Topology)
+  it('has a shape, a name and a continent for every country', () => {
+    const codes = new Set(world.shapes.features.map((f) => f.properties.code))
+    expect(COUNTRIES.map(([c]) => c).filter((c) => !codes.has(c))).toEqual([])
+    for (const f of world.shapes.features) if (f.properties.code) expect(CONTINENTS[f.properties.continent]).toBeDefined()
+  })
+  it.each([
+    ['AU', 134, -25], ['LI', 9.55, 47.15], ['LS', 28.2, -29.6], ['SM', 12.46, 43.94],
+    ['RE', 55.5, -21.1], ['GL', -40, 72], ['UA', 34.2, 45.2], ['AU', 494, -25], [null, -150, 0],
+  ])('finds %s at %d, %d', (code, lng, lat) => {
+    expect(countryAt(world, lng, lat)).toBe(code)
+  })
+  it('frames mainland France, not its islands', () => {
+    const v = countryView(world, 'FR')!
+    expect(v.span).toBeLessThan(12)
+    expect(v.lat).toBeGreaterThan(44)
+  })
+})
+
+describe('pin look-up', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('takes the town and an upper-case country', () => {
+    expect(readReply({ name: 'X', address: { town: 'Madeupton', state: 'S', country_code: 'lv' } })).toEqual({
+      label: 'Madeupton', country_code: 'LV',
+    })
+    expect(readReply({})).toEqual({ label: '', country_code: null })
+  })
+  it('gives null when the service fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
+    expect(await reverseLookup(1, 2)).toBeNull()
+  })
+})

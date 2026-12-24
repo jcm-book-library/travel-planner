@@ -10,7 +10,7 @@ export function countryText(code: string): string {
   return `${flagEmoji(code)} ${countryName(code) || code}`
 }
 
-export function CountryList({ noneLabel, onPick }: { noneLabel: string; onPick: (code: string | null) => void }) {
+export function CountryList({ noneLabel, onPick }: { noneLabel?: string; onPick: (code: string | null) => void }) {
   const [query, setQuery] = useState('')
   const q = fold(query.trim())
   const matches = q ? CHOICES.filter(([, name]) => fold(name).includes(q)) : CHOICES
@@ -29,11 +29,13 @@ export function CountryList({ noneLabel, onPick }: { noneLabel: string; onPick: 
         }}
       />
       <ul>
-        <li>
-          <button type="button" onClick={() => onPick(null)}>
-            {noneLabel}
-          </button>
-        </li>
+        {noneLabel && (
+          <li>
+            <button type="button" onClick={() => onPick(null)}>
+              {noneLabel}
+            </button>
+          </li>
+        )}
         {matches.map(([code]) => (
           <li key={code}>
             <button type="button" onClick={() => onPick(code)}>
