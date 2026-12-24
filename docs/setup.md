@@ -12,21 +12,13 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
    4. [P002_notes.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P002_notes.sql)
 
 ## B. Sign-in settings (about 5 minutes)
-1. Left menu → **Authentication** → **Users** → **Add user** → **Create new user**. Type your email, any long password (you won't use it), tick **Auto Confirm User**, click **Create user**.
-2. **Authentication** → **Sign In / Providers**: turn **off** "Allow new users to sign up". (Only people you add can sign in. Add your sister the same way later.)
-3. **Let Supabase send emails from your Gmail** (needed before the email can carry a code; Supabase's own sender can't be changed):
-   1. Google: go to **myaccount.google.com** → **Security** → make sure **2-Step Verification** is on.
-   2. Go to **myaccount.google.com/apppasswords** → name it `Supabase travel` → **Create**. Copy the 16-letter password (keep it in your password manager; never paste it into a chat).
-   3. Supabase: **Authentication** → **Emails** → **Set up SMTP** (or the **SMTP Settings** tab). Turn on **Enable custom SMTP** and fill in:
-      - Sender email: your Gmail address. Sender name: `Travel Planner`.
-      - Host: `smtp.gmail.com`. Port: `465`.
-      - Username: your Gmail address. Password: the 16-letter app password (no spaces).
-   4. Click **Save**.
-4. **Authentication** → **Emails** → **Magic link or OTP**. Now you can type:
-   - Subject: `Your sign-in code`
-   - Body (click **Source** first): `<p>Your Travel Planner code is <strong>{{ .Token }}</strong>. It expires in 1 hour.</p>`
-   - Click **Save**.
-5. **Authentication** → **Sign In / Providers** → **Email**: if there's an **Email OTP Length** setting, set it to **6**. Click **Save**.
+The app signs in with **email and password** (your iPhone's password manager fills it in). No email setup is needed.
+1. Make up a strong password and save it in your password manager first (entry name: `Travel Planner`, website `jcm-book-library.github.io`).
+2. Left menu → **Authentication** → **Users**. If you already added yourself with a throwaway password, click the **…** on that row → **Delete user** (there's no data yet, so nothing is lost).
+3. **Add user** → **Create new user**. Type your email and the password from step 1, tick **Auto Confirm User**, click **Create user**.
+4. **Authentication** → **Sign In / Providers**: turn **off** "Allow new users to sign up". (Only people you add can sign in. Add your sister the same way later.)
+
+**Forgot the password later?** Delete and re-create the user is *not* safe once you have notes (they'd be lost). Ask Claude for a one-line SQL to set a new password instead.
 
 ## C. Connect the app (about 5 minutes)
 1. In Supabase: **Project Settings** → **API Keys**. Copy the **publishable** key (it may be called **anon** under "Legacy API keys"). Never copy the **secret** or **service_role** key.
@@ -40,8 +32,7 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
 ## D. Put it on your phone (after the first pull request is merged)
 1. On your iPhone, open **Safari** and go to `https://jcm-book-library.github.io/travel-planner/`.
 2. Tap **Share** → **Add to Home Screen** → **Add**.
-3. Open it from the home screen, type your email, tap **Send code**, type the 6-digit code from the email.
+3. Open it from the home screen and sign in with your email and password. Let the iPhone save the password.
 
 ## Things to know
 - The free database **pauses after 7 days unused**. If the app says it can't connect, open supabase.com, open the project, and click **Restore**. (A keep-awake job can come later.)
-- Codes are sent from your Gmail (up to about 500 emails a day, far more than you'll need). You stay signed in, so you'll rarely need one.

@@ -2,60 +2,59 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 
-const signInWithOtp = vi.fn()
-const verifyOtp = vi.fn()
+const signInWithPassword = vi.fn()
 
 vi.mock('../../src/lib/supabase', () => ({
   isConfigured: true,
-  supabase: { auth: { signInWithOtp: (a: unknown) => signInWithOtp(a), verifyOtp: (a: unknown) => verifyOtp(a) } },
+  supabase: { auth: { signInWithPassword: (a: unknown) => signInWithPassword(a) } },
 }))
 
 import SignIn from '../../src/features/auth/SignIn'
 
 beforeEach(() => {
-  signInWithOtp.mockReset().mockResolvedValue({ error: null })
-  verifyOtp.mockReset()
+  signInWithPassword.mockReset()
 })
 
-async function toCodeStep(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Email'), 'me@example.com')
-  await user.click(screen.getByRole('button', { name: 'Send code' }))
-  await screen.findByText('We sent a code to me@example.com.')
+async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, password: string) {
+  await user.type(screen.getByLabelText('Email'), ' me@example.com ')
+  await user.type(screen.getByLabelText('Password'), password)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
 describe('SignIn', () => {
-  it('moves from email to code after Send code', async () => {
+  it('keeps Sign in disabled until both fields are filled', async () => {
     const user = userEvent.setup()
     render(<SignIn />)
-    await toCodeStep(user)
-    expect(signInWithOtp).toHaveBeenCalledWith({
-      email: 'me@example.com',
-      options: { shouldCreateUser: false },
-    })
-    expect(screen.getByLabelText('Code from the email')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Email'), 'me@example.com')
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Password'), 'pw')
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
   })
 
-  it('verifies the typed code with type email', async () => {
-    verifyOtp.mockResolvedValue({ error: null })
+  it('signs in with the trimmed email and the password', async () => {
+    signInWithPassword.mockResolvedValue({ error: null })
     const user = userEvent.setup()
     render(<SignIn />)
-    await toCodeStep(user)
-    await user.type(screen.getByLabelText('Code from the email'), '123456')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await fillAndSubmit(user, 'correct horse')
     await waitFor(() =>
-      expect(verifyOtp).toHaveBeenCalledWith({ email: 'me@example.com', token: '123456', type: 'email' }),
+      expect(signInWithPassword).toHaveBeenCalledWith({ email: 'me@example.com', password: 'correct horse' }),
     )
   })
 
-  it('shows a plain-words error for a wrong code', async () => {
-    verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid', status: 403 } })
+  it('shows a plain-words error for a wrong password', async () => {
+    signInWithPassword.mockResolvedValue({ error: { message: 'Invalid login credentials', status: 400 } })
     const user = userEvent.setup()
     render(<SignIn />)
-    await toCodeStep(user)
-    await user.type(screen.getByLabelText('Code from the email'), '000000')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "That code didn't work. Check it, or send a new one.",
-    )
+    await fillAndSubmit(user, 'wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent("That email and password don't match.")
+  })
+
+  it('shows a plain-words error when rate limited', async () => {
+    signInWithPassword.mockResolvedValue({ error: { message: 'Request rate limit reached', status: 429 } })
+    const user = userEvent.setup()
+    render(<SignIn />)
+    await fillAndSubmit(user, 'pw')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many tries.')
   })
 })
