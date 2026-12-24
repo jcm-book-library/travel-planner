@@ -56,6 +56,7 @@ Three lists, the same way as the owner's other apps:
 - **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
 
 ## Refinement
+- **Layout, iPhone Safari** (Owner, 24 Dec 26): on the Globe tab the bottom menu covers most of the "Add a place" and "My list" buttons. Seen in a browser tab with Safari's bottom bar showing; check the home-screen app too.
 - Pin look-ups can give a name broader than the town, such as a municipality.
 - Tag and status filter chips for notes.
 - A keep-awake job so Supabase doesn't pause after 7 days unused.
