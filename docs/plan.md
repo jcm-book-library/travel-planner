@@ -47,6 +47,12 @@ Three lists, the same way as the owner's other apps:
 - Older trips have no photo data, so "about 1995, with family" must be a complete entry.
 - A memory is free text first. People, animals and so on are optional tags on it, so Insights can count them without a long form to fill in.
 
+### Scotland, Wales, England and Northern Ireland (Owner, 24 Dec 26)
+- Each should be its own country to tick and colour: they feel really different, and London isn't Scotland.
+- How (Suggested): the map source already has the four shapes. Add four items to the countries list (`GB-SCT`, `GB-WLS`, `GB-ENG`, `GB-NIR`) with a small seed file; `item_key` is free text, so no table changes. Any of them counts as the UK, once, in the UN 193 %. A pin in the UK has to find its nation from the shape, because places store a two-letter code.
+- Existing UK ticks can't be split by the app: ask which nations.
+- Open: whether the main "countries" number counts them as four or as one.
+
 ### Order for filling it in (Owner)
 1. Tick the countries first, so the map feels alive. The app does this now.
 2. Then towns, sites and the rest.
