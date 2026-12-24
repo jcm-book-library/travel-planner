@@ -9,14 +9,17 @@ interface Props {
   been: BeenCountry[]
   want: string[]
   places: LogPlace[]
+  /** Open straight on the country search. */
+  find?: boolean
   onCountry: (code: string) => void
   onPlace: (id: string) => void
   onClose: () => void
 }
 
 /** The globe as lists: countries, then places, years beside each. Also the way to tick without the map. */
-export default function BeenList({ been, want, places, onCountry, onPlace, onClose }: Props) {
-  const [finding, setFinding] = useState(false)
+export default function BeenList({ been, want, places, find = false, onCountry, onPlace, onClose }: Props) {
+  const [finding, setFinding] = useState(find)
+  const back = () => (find ? onClose() : setFinding(false))
   const byName = (a: string, b: string) => countryName(a).localeCompare(countryName(b))
   const row = (code: string, detail: string) => (
     <li key={code}>
@@ -28,9 +31,9 @@ export default function BeenList({ been, want, places, onCountry, onPlace, onClo
 
   if (finding) {
     return (
-      <Sheet key="find" label="Find a country" onClose={() => setFinding(false)}>
+      <Sheet key="find" label="Find a country" onClose={back}>
         <div className="sheet-head">
-          <button type="button" className="btn-link" onClick={() => setFinding(false)}>
+          <button type="button" className="btn-link" onClick={back}>
             Back
           </button>
         </div>

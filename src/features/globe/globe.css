@@ -107,6 +107,9 @@
 
 .globe-row > .btn {
   flex: 1;
+  padding: 8px 6px;
+  font-size: 0.95rem;
+  line-height: 1.2;
 }
 
 .look-switch {

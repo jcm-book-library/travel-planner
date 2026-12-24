@@ -38,7 +38,7 @@ type Open =
   | { what: 'country'; code: string }
   | { what: 'place'; place: LogPlace; isNew: boolean }
   | { what: 'pin' }
-  | { what: 'list' }
+  | { what: 'list'; find: boolean }
   | null
 
 export default function GlobePage() {
@@ -127,10 +127,13 @@ export default function GlobePage() {
               </button>
             </div>
             <div className="globe-row">
-              <button type="button" className="btn btn-primary" disabled={!online} onClick={() => setOpen({ what: 'pin' })}>
+              <button type="button" className="btn btn-primary" onClick={() => setOpen({ what: 'list', find: true })}>
+                Tick a country
+              </button>
+              <button type="button" className="btn" disabled={!online} onClick={() => setOpen({ what: 'pin' })}>
                 Add a place
               </button>
-              <button type="button" className="btn" onClick={() => setOpen({ what: 'list' })}>
+              <button type="button" className="btn" onClick={() => setOpen({ what: 'list', find: false })}>
                 My list
               </button>
             </div>
@@ -154,6 +157,7 @@ export default function GlobePage() {
       )}
       {open?.what === 'list' && (
         <BeenList
+          find={open.find}
           been={data.been}
           want={want}
           places={data.places}

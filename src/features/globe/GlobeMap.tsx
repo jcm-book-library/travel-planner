@@ -61,7 +61,7 @@ const worldLevel = (map: MapLibreMap) => Math.log2((mapSize(map) * 0.86 * Math.P
 // `lift` moves the target up, clear of a card at the bottom.
 function flyTo(map: MapLibreMap, view: View, lift = false) {
   const fit = Math.log2(((lift ? 0.5 : 0.75) * mapSize(map) * 360) / (512 * view.span))
-  const level = Math.min(10, Math.max(worldLevel(map) + 0.6, fit))
+  const level = Math.min(13, Math.max(worldLevel(map) + 0.6, fit))
   map.flyTo({
     center: [view.lng, view.lat],
     zoom: level + latZoom(view.lat),
