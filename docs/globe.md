@@ -1,6 +1,11 @@
-# The globe (PROPOSAL, 14 Nov 26)
+# The globe (PROPOSAL, updated 26 Nov 26)
 
-> **Status: idea, waiting for the owner's answers.** Plan only. Nothing built.
+> **Status: agreed in principle; SQL drafted (`supabase/planner/P001_globe.sql`), waiting for approval.** Nothing built.
+
+## Decisions (26 Nov 26)
+- **Both views from the start:** plain and satellite.
+- **All globe data lives in Supabase from day one**, including the built-in lists (countries, UNESCO, capitals, sports). No Google Sheets anywhere in this app.
+- Country **shapes** stay a static file shipped with the app (big, never edited, not personal).
 
 ## The idea (owner, 14 Nov 26)
 A crisp, clean globe that:
@@ -19,7 +24,7 @@ A crisp, clean globe that:
 ### Three kinds of data
 | What | Where it lives | Examples |
 |---|---|---|
-| **Lists** (public reference data) | JSON files in the repo, loaded by the app | Countries, UNESCO World Heritage sites, capital cities, F1 circuits, Olympic host cities |
+| **Lists** (built-in or my own) | `lists` + `list_items` tables. Built-ins are readable by anyone signed in and loaded from seed files; my own lists are private | Countries, UNESCO World Heritage sites, capital cities, F1 circuits, "Stadiums I want to see" |
 | **My places** (anywhere I've been, trip or not) | `log_places` table (planner-only) | "Hội An, 2014", a town on a road trip |
 | **Ticks** (my progress against a list) | `marks` table (planner-only) | UNESCO site seen in 2019; Wimbledon on the wishlist |
 
@@ -40,7 +45,9 @@ The years shown beside it come from all three.
 - Each list: % seen (e.g. UNESCO 34 / 1,2xx).
 - Wishlist counts; years with the most new places.
 
-## Planner-only tables (sketch)
+## Planner-only tables
+
+The tested SQL is `supabase/planner/P001_globe.sql`. Summary:
 
 ### `log_places`
 | Column | Type | Notes |
@@ -59,8 +66,7 @@ The years shown beside it come from all three.
 | Column | Type | Notes |
 |---|---|---|
 | `id`, `owner_id` | uuid | Private to the owner |
-| `list_id` | text | `countries`, `unesco`, `capitals`, `f1-circuits` ... |
-| `item_id` | text | The item's id inside that list |
+| `list_item_id` | uuid | → `list_items` |
 | `state` | text | `been` or `want` |
 | `years` | int[] | |
 | `note` | text | |
@@ -79,6 +85,24 @@ This replaces the earlier idea of entering pre-app travel as archived "past trip
 - **Satellite:** the mock-up uses one NASA Blue Marble image (public domain), which goes blurry past country level. The real app would stream satellite tiles when zoomed in. Free options exist but each has terms (attribution, non-commercial, usage caps); choose one before building and flag any cost.
 - **Markers on a globe** must be hidden when they're on the far side; the app checks this itself.
 - At world view, a tap zooms to that continent; closer in, a tap opens the country.
+
+### `lists` and `list_items`
+- `lists`: id (`countries`, `unesco` ...), name, source, `as_of`, and `owner_id` (empty = built-in).
+- `list_items`: list, stable key (ISO code or Wikidata id), name, country, rough point, kind (for the sticker), extra details.
+- Size: about 1,700 rows for all built-ins, well under 1 MB of the 500 MB free database.
+
+### `my_countries` (a view)
+One row per country I've been to, with years: from my ticks, my places, and visits and cities on my non-draft trips. Tested 26 Nov 26 on a local copy of the full schema (Companion 0001 + 0002 + P001): draft trips are excluded, a second tick on the same item is refused, and another user sees none of my rows or my own lists.
+
+## Satellite tiles (both views from the start)
+The mock-up's single image is too blurry up close, so the real app streams satellite tiles. Options (terms to be re-checked before building):
+| Option | Cost | Catch |
+|---|---|---|
+| **EOX Sentinel-2 cloudless (recommended)** | Free, no key | Attribution required; recent years are non-commercial (CC BY-NC-SA), fine for personal use, **not** for a work version. About 10 m detail: streets blur, towns are clear |
+| MapTiler Satellite | Free plan with a key | Monthly request cap; non-commercial on the free plan |
+| Esri World Imagery | Free tier with an account and key | Sharpest; account and terms to manage |
+
+The plain globe needs no tiles at all.
 
 ## Globe technology (options)
 | Option | Look | Trade-off |

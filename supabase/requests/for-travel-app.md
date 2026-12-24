@@ -2,6 +2,8 @@
 
 > **14 Nov 26 update:** travel-app's `0001_core.sql` (branch `claude/sleepy-mendel-ckj897`) was written before these requests. Still missing: `trips.status` has no `draft` (CR-04); `visits` has no `country_code` (CR-02); `cities` has `tz not null` (needs to be optional while draft). **Use the existing `cities` table instead of a new `trip_stops` (CR-06 becomes: add `country_code`, make `tz` optional).** `ideas` and user-owned `places` are already in 0001 using a live-link model (`shared_trip_id`); the owner will choose between that and copy-on-share before the Planner is built, so leave them as they are for now. If 0001 is already applied in Supabase, put these in `0002` instead of editing 0001.
 
+> **27 Nov 26 update:** 0002 covered CR-02, CR-04 and CR-06 — thank you. Two notes for travel-app's CLAUDE.md: (1) the owner has changed track: the Planner is built first, and the Companion gets a shell before the Feb 27 trip and is built while travelling; (2) `ideas` is now owned by the Planner (it adds `P002_notes.sql`: status, starred, country, place label, kinds incl. `restaurant`). The live-link sharing (`shared_trip_id`) is kept, so no `idea_shares` table.
+
 **For the travel-app session:** please fold these into the Companion's data model **before the owner approves it**, so no migration is needed close to the trip. The Planner never creates migrations for shared tables. Background: `travel-planner/docs/data-model.md`.
 
 **How it fits:** both apps use the same tables. The Planner creates a trip as `draft` and builds it; "Hand over" sets it to `active`, and from then on the Companion owns it. The Companion should ignore `draft` trips, except perhaps showing them in a later trip switcher.
