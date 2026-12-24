@@ -29,6 +29,8 @@ export default defineConfig({
         navigateFallback: '/travel-planner/index.html',
         // Includes the map library, its worker and the country shapes, so the plain globe opens offline.
         globPatterns: ['**/*.{js,mjs,css,html,json}'],
+        // Adding a place needs a connection anyway.
+        globIgnores: ['**/cities*.json'],
       },
     }),
   ],

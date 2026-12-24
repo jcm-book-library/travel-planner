@@ -2,7 +2,9 @@ import type { Topology } from 'topojson-specification'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import worldText from '../../src/features/globe/world.topo.json?raw'
 import { COUNTRIES, countryName, flagEmoji, TICKABLE, UK_NATIONS } from '../../src/lib/countries'
-import { readReply, reverseLookup } from '../../src/lib/geocode'
+import citiesText from '../../src/features/globe/cities.json?raw'
+import { readCities, searchCities } from '../../src/features/globe/cities'
+import { readHits, readReply, reverseLookup, searchEverywhere } from '../../src/lib/geocode'
 import { countriesFrom, parseYears, pinnedNotes, splitUk, summary, wantedCodes } from '../../src/features/globe/logic'
 import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
 import type { CountryItem, LogPlace, Mark } from '../../src/features/globe/types'
@@ -97,6 +99,24 @@ describe('world shapes', () => {
   })
 })
 
+describe('city search', () => {
+  const list = readCities(JSON.parse(citiesText))
+  const names = (q: string, c: string | null = null) => searchCities(list, q, c).map((f) => `${f.name} ${f.country_code}`)
+  it('finds a city by its first letters, biggest first', () => {
+    expect(names('tbi')[0]).toBe('Tbilisi GE')
+    expect(names('melb')[0]).toBe('Melbourne AU')
+    expect(searchCities(list, 'melb', null)[0]).toMatchObject({ kind: 'city', region: 'VIC' })
+  })
+  it('ignores accents and case', () => expect(names('HOI AN')).toContain('Hội An VN'))
+  it('finds a later word', () => expect(names('janeiro')[0]).toBe('Rio de Janeiro BR'))
+  it('can stay inside one country', () => expect(names('mel', 'GB').every((n) => n.endsWith('GB'))).toBe(true))
+  it('waits for two letters', () => expect(names('m')).toEqual([]))
+  it('has sensible points and only known countries', () => {
+    const known = new Set(COUNTRIES.map(([c]) => c))
+    expect(list.found.filter((f) => !known.has(f.country_code!) || !(Math.abs(f.lat) <= 90 && Math.abs(f.lng) <= 180))).toEqual([])
+  })
+})
+
 describe('pin look-up', () => {
   afterEach(() => vi.unstubAllGlobals())
   it('takes the town and an upper-case country', () => {
@@ -105,8 +125,16 @@ describe('pin look-up', () => {
     })
     expect(readReply({})).toEqual({ label: '', country_code: null })
   })
+  it('reads search results and drops nameless ones', () => {
+    const hits = readHits([
+      { name: 'Madeup Park', lat: '1.234567', lon: '2', type: 'stadium', addresstype: 'leisure', address: { country_code: 'lv', state: 'S' } },
+      { name: '', lat: '1', lon: '1' },
+    ])
+    expect(hits).toEqual([{ name: 'Madeup Park', country_code: 'LV', region: 'S', lat: 1.23457, lng: 2, type: 'stadium' }])
+  })
   it('gives null when the service fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
     expect(await reverseLookup(1, 2)).toBeNull()
+    expect(await searchEverywhere('x', null)).toBeNull()
   })
 })

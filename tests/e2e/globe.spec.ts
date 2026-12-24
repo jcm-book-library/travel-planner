@@ -12,7 +12,9 @@ async function open(page: Page) {
   await page.route('https://nominatim.openstreetmap.org/**', (r) => {
     seen.lookups++
     return r.fulfill({
-      json: { address: { town: 'Madeupton', country_code: 'au' } },
+      json: r.request().url().includes('/search')
+        ? [{ name: 'Madeup Village', lat: '47.5', lon: '13.6', addresstype: 'village', address: { country_code: 'at' } }]
+        : { address: { town: 'Madeupton', country_code: 'au' } },
       headers: { 'access-control-allow-origin': '*' },
     })
   })
@@ -112,7 +114,8 @@ for (const [name, width, height, scheme] of [
 
     test('drop a pin, save the place, edit and delete it', async ({ page }) => {
       const seen = await open(page)
-      await page.getByRole('button', { name: 'Add a place' }).click()
+      await page.getByRole('button', { name: 'Add a city or place' }).click()
+      await page.getByRole('button', { name: 'Drop a pin on the map instead' }).click()
       const picker = page.getByRole('dialog', { name: 'Drop a pin' })
       await expect(picker.locator('[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
       await expect(picker.getByRole('button', { name: 'Use this pin' })).toBeDisabled()
@@ -120,12 +123,14 @@ for (const [name, width, height, scheme] of [
       await expect(picker.getByText(/Pin in .*Australia/)).toBeVisible()
       expect(seen.lookups).toBe(0)
       await picker.getByRole('button', { name: 'Use this pin' }).click()
-      const editor = page.getByRole('dialog', { name: 'Add a place' })
+      const editor = page.getByRole('dialog', { name: 'Add a place', exact: true })
       await expect(editor.getByLabel('Name')).toHaveValue('Madeupton')
       expect(seen.lookups).toBe(1)
       await editor.getByLabel('Years').fill('2016')
       await noSidewaysScroll(page)
       await editor.getByRole('button', { name: 'Save' }).first().click()
+      await expect(page.getByText('✓ Added Madeupton')).toBeVisible()
+      await page.getByRole('button', { name: 'Close' }).click()
       await expect(page.getByText('1 country · <1%')).toBeVisible()
 
       await page.getByRole('button', { name: 'My list' }).click()
@@ -134,6 +139,43 @@ for (const [name, width, height, scheme] of [
       await edit.getByRole('button', { name: 'Delete' }).click()
       await edit.getByRole('button', { name: 'Delete place' }).click()
       await expect(page.getByText('0 countries')).toBeVisible()
+    })
+
+    test('type a city, add it, then the next; search everywhere for a village', async ({ page }) => {
+      const seen = await open(page)
+      await page.getByRole('button', { name: 'Add a city or place' }).click()
+      const add = page.getByRole('dialog', { name: 'Add a city or place' })
+      const field = add.getByRole('searchbox')
+      await field.fill('salzb')
+      await add.getByRole('button', { name: 'Salzburg Austria', exact: true }).click()
+      const editor = page.getByRole('dialog', { name: 'Add a place', exact: true })
+      await expect(editor.getByLabel('Name')).toHaveValue('Salzburg')
+      await expect(editor.getByRole('button', { name: 'City' })).toHaveAttribute('aria-pressed', 'true')
+      await editor.getByRole('button', { name: 'Save' }).first().click()
+      await expect(add.getByText('✓ Added Salzburg')).toBeVisible()
+
+      await field.fill('salzb')
+      await expect(add.getByRole('button', { name: /Salzburg.*already added/ })).toBeVisible()
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/add-${page.viewportSize()!.width}.png` })
+      await noSidewaysScroll(page)
+      expect(seen.lookups).toBe(0) // typing never calls the outside service
+      await field.fill('madeup village')
+      await field.press('Enter')
+      await add.getByRole('list', { name: 'Found everywhere' }).getByRole('button', { name: /Madeup Village/ }).click()
+      expect(seen.lookups).toBe(1)
+      await editor.getByRole('button', { name: 'Save' }).first().click()
+      await add.getByRole('button', { name: 'Close' }).click()
+
+      await findCountry(page, 'Austria')
+      const card = page.getByRole('region', { name: 'Country' })
+      await expect(card.getByRole('button', { name: /Salzburg/ })).toBeVisible()
+      await expect(card.getByRole('button', { name: /Madeup Village/ })).toBeVisible()
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/card-${page.viewportSize()!.width}.png` })
+      await card.getByRole('button', { name: '+ Add a city or place here' }).click()
+      await field.fill('mel')
+      await expect(add.getByRole('button', { name: /Melbourne/ })).toHaveCount(0)
+      await add.getByRole('button', { name: /Only in/ }).click()
+      await expect(add.getByRole('button', { name: /Melbourne VIC/ })).toBeVisible()
     })
 
     test('satellite look loads tiles, shows the credit and is remembered', async ({ page }) => {

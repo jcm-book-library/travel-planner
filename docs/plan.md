@@ -59,7 +59,9 @@ Three lists, the same way as the owner's other apps:
 ### How a memory gets entered (Owner)
 Place first, which links to the reason for the trip, which then brings up who I was with.
 
-**Next to start: cities and towns.** Then sites and the rest.
+**Cities and towns:** type the name (built 24 Dec 26); dropping a pin is the back-up. Then sites and the rest.
+
+**Must-see places** (Owner, not built): the things I want to do in a country are a list, not dots plotted all over the map. The country gets one pin in a default spot, and a place becomes its own dot only after I've visited.
 
 ### Still to work through
 1. **February trip:** the Companion was meant to have a basic version for it. What must work by then, and in which app?
@@ -83,8 +85,8 @@ Place first, which links to the reason for the trip, which then brings up who I 
 - "My list" opens as a sidebar on the right instead of a new page.
 - Under the "Globe" heading, on two lines: "Countries - number" and "Territories - number". The UN % moves to Insights.
 - Once the flat map exists, the heading toggles between Globe and Map.
+- **Satellite look:** hard to tell which countries are visited. Grey the ones not been to, and tint the rest green, blue or purple to match the plain look. (The amber tint vanishes over desert. Keep the grey light enough for the picture to show through.)
 - Plain look: oceans a bit bluer, not massively; quite dark now.
-- "Add a place" isn't clearly different from tapping a country. (Suggested: rename it once cities and towns are built.)
 
 **Others:**
 - **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.
