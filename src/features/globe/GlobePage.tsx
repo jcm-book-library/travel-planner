@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { isConfigured } from '../../lib/supabase'
 import { useOnline } from '../notes/useOutbox'
 import '../notes/notes.css'
+import AddPlace from './AddPlace'
 import BeenList from './BeenList'
+import type { Found } from './cities'
 import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
 import LookSwitch from './LookSwitch'
@@ -24,20 +26,24 @@ function savedLook(): Look {
   }
 }
 
-const newPlace = (pin: Pin): LogPlace => ({
+const newPlace = (from: Partial<LogPlace>): LogPlace => ({
   id: crypto.randomUUID(),
-  name: pin.label,
+  name: '',
   kind: 'city',
-  country_code: pin.country_code,
-  lat: pin.lat,
-  lng: pin.lng,
+  country_code: null,
+  lat: null,
+  lng: null,
   years: [],
   note: null,
+  ...from,
 })
+const fromPin = ({ label, ...pin }: Pin) => newPlace({ ...pin, name: label })
+const fromSearch = ({ name, kind, country_code, lat, lng }: Found) => newPlace({ name, kind, country_code, lat, lng })
 
 type Open =
   | { what: 'country'; code: string }
   | { what: 'place'; place: LogPlace; isNew: boolean }
+  | { what: 'add'; country: string | null; added?: string }
   | { what: 'pin' }
   | { what: 'list'; find: boolean }
   | null
@@ -75,6 +81,13 @@ export default function GlobePage() {
   const un = useMemo(() => new Set(data.items.filter((i) => i.extra.un).map((i) => i.item_key)), [data.items])
 
   const close = () => setOpen(null)
+  // After saving a new place, go straight back to the search for the next one.
+  const addCountry = useRef<string | null>(null)
+  const saved = useRef<string | null>(null)
+  const startAdding = (country: string | null) => {
+    addCountry.current = country
+    setOpen({ what: 'add', country })
+  }
   const openNote = (id: string) => navigate('/notes', { state: { openNote: id } })
   const openPlace = (id: string) => {
     const place = data.places.find((p) => p.id === id)
@@ -139,6 +152,7 @@ export default function GlobePage() {
             lockedReason={offlineReason ?? (item ? null : loaded ? "Ticks aren't set up for this one yet." : 'Loading…')}
             onMark={(next) => (item ? setMark(item.id, mark, next) : Promise.resolve())}
             onCountry={showCountry}
+            onAdd={() => startAdding(code)}
             onPlace={openPlace}
             onNote={openNote}
             onClose={close}
@@ -155,8 +169,8 @@ export default function GlobePage() {
               <button type="button" className="btn btn-primary" onClick={() => setOpen({ what: 'list', find: true })}>
                 Tick a country
               </button>
-              <button type="button" className="btn" disabled={!online} onClick={() => setOpen({ what: 'pin' })}>
-                Add a place
+              <button type="button" className="btn" disabled={!online} onClick={() => startAdding(null)}>
+                Add a city or place
               </button>
               <button type="button" className="btn" onClick={() => setOpen({ what: 'list', find: false })}>
                 My list
@@ -167,7 +181,18 @@ export default function GlobePage() {
       </div>
 
       {open?.what === 'pin' && (
-        <PinPicker start={null} onClose={close} onUse={(pin) => setOpen({ what: 'place', place: newPlace(pin), isNew: true })} />
+        <PinPicker start={null} onClose={close} onUse={(pin) => setOpen({ what: 'place', place: fromPin(pin), isNew: true })} />
+      )}
+      {open?.what === 'add' && (
+        <AddPlace
+          country={open.country}
+          added={open.added}
+          places={data.places}
+          onPick={(f) => setOpen({ what: 'place', place: fromSearch(f), isNew: true })}
+          onOpen={openPlace}
+          onPin={() => setOpen({ what: 'pin' })}
+          onClose={close}
+        />
       )}
       {open?.what === 'place' && (
         <PlaceEditor
@@ -175,9 +200,16 @@ export default function GlobePage() {
           place={open.place}
           isNew={open.isNew}
           lockedReason={offlineReason}
-          onSave={(p) => savePlace(p, open.isNew)}
+          onSave={async (p) => {
+            await savePlace(p, open.isNew)
+            if (open.isNew) saved.current = p.name
+          }}
           onDelete={() => removePlace(open.place.id)}
-          onClose={close}
+          onClose={() => {
+            if (saved.current) setOpen({ what: 'add', country: addCountry.current, added: saved.current })
+            else close()
+            saved.current = null
+          }}
         />
       )}
       {open?.what === 'list' && (

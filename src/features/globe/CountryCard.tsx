@@ -17,12 +17,13 @@ interface Props {
   lockedReason: string | null
   onMark: (next: Pick<Mark, 'state' | 'years'> | null) => Promise<void>
   onCountry: (code: string) => void
+  onAdd: () => void
   onPlace: (id: string) => void
   onNote: (id: string) => void
   onClose: () => void
 }
 
-export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onCountry, onPlace, onNote, onClose }: Props) {
+export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onCountry, onAdd, onPlace, onNote, onClose }: Props) {
   const ticked = mark?.state === 'been'
   const [years, setYears] = useState(formatYears(mark?.years ?? []))
   const [bad, setBad] = useState(false)
@@ -147,6 +148,10 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
           )}
         </form>
       )}
+
+      <button type="button" className="btn-link" disabled={locked} onClick={onAdd}>
+        + Add a city or place here
+      </button>
 
       {places.length + notes.length > 0 && (
         <ul className="card-list">

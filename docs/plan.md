@@ -56,6 +56,13 @@ Three lists, the same way as the owner's other apps:
 1. Tick the countries first, so the map feels alive. The app does this now.
 2. Then towns, sites and the rest.
 
+### How a memory gets entered (Owner)
+Place first, which links to the reason for the trip, which then brings up who I was with.
+
+**Cities and towns:** type the name (built 24 Dec 26); dropping a pin is the back-up. Then sites and the rest.
+
+**Must-see places** (Owner, not built): the things I want to do in a country are a list, not dots plotted all over the map. The country gets one pin in a default spot, and a place becomes its own dot only after I've visited.
+
 ### Still to work through
 1. **February trip:** the Companion was meant to have a basic version for it. What must work by then, and in which app?
 2. **Insights:** which stories are worth telling? Start from a few real memories and see what they have in common.
@@ -69,7 +76,19 @@ Three lists, the same way as the owner's other apps:
 - **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
 - **Places with their own identity** (parked by the owner, 24 Dec 26: too big a rabbit hole for now): regions such as Catalonia or Hawaii that feel like somewhere of their own.
 
+- **Insights: places with a past** (Owner): places I've been that wish to be separate (Catalonia), that used to be somewhere else (USSR, Yugoslavia), or that belonged to old empires (Holy Roman Empire). Fun, not pushing any boundaries.
+- **Red border** (Owner): countries the Australian government says not to travel to. Smartraveller gives advice levels, and they change, so it needs a source to refresh from. Check what Smartraveller offers.
+
 ## Refinement
+**Globe batch (Owner, 24 Dec 26):**
+- Colours fill the whole country, no border colours: **green** been, **blue** want to go, **purple** next trip. Not a fan of the yellow. ("Next trip" needs a small database change, or could come from a planned trip. Open: which colour wins when a country is both been and next trip.)
+- "My list" opens as a sidebar on the right instead of a new page.
+- Under the "Globe" heading, on two lines: "Countries - number" and "Territories - number". The UN % moves to Insights.
+- Once the flat map exists, the heading toggles between Globe and Map.
+- **Satellite look:** hard to tell which countries are visited. Grey the ones not been to, and tint the rest green, blue or purple to match the plain look. (The amber tint vanishes over desert. Keep the grey light enough for the picture to show through.)
+- Plain look: oceans a bit bluer, not massively; quite dark now.
+
+**Others:**
 - **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.
 - **Layout, iPhone Safari** (Owner, 24 Dec 26): in a browser tab the bottom menu covers most of the Globe buttons. Fine from the home screen, so low priority.
 - Pin look-ups can give a name broader than the town, such as a municipality.

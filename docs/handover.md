@@ -5,6 +5,8 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 ## Where things stand
 - **Live:** https://jcm-book-library.github.io/travel-planner/ (built by `.github/workflows/pages.yml` from `main`).
 - **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
+- **City search:** built on branch `claude/pensive-fermi-52m28l`, not merged.
+- **Next:** rough dates, trips and who I was with (see `docs/plan.md`). Needs a data model the owner approves before any SQL.
 - **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
 - **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. `supabase/planner/seed/S001_countries.sql` has been run too, and ticking a country works on the owner's iPhone (24 Dec 26). Tested on a throwaway Postgres with a two-user check.
 - **Sign-in:** email + password; sign-ups are off. GitHub variables `VITE_SUPABASE_URL` (no `/rest/v1/`) and `VITE_SUPABASE_ANON_KEY`.
@@ -19,6 +21,8 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 
 - The UK is four shapes and four ticks (`GB-SCT` and so on). Places and notes still store `GB`; the pin says which part (`splitUk` in `logic.ts`). An old UK tick stays in My list as "which part?" until removed.
 - `supabase/planner/seed/S002_uk_countries.sql` has been run (24 Dec 26).
+
+- **Adding a city:** `AddPlace.tsx` searches `cities.json` on the phone (about 46,500 places of 5,000 people or more, from GeoNames, made by `tools/build-cities.mjs`). "Search everywhere" makes one Nominatim call per tap, never while typing. No database change was needed.
 
 ## Not yet checked
 - Notes, places and pins against the real database (country ticks work).
