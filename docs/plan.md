@@ -20,6 +20,10 @@ Three lists, the same way as the owner's other apps:
 - The globe is the centrepiece.
 - Look: clean, polished, minimalist and modern. Darker mode with lighter, close-to-highlighter colours for buttons and border lines: green, yellow, blue, purple, pink.
 
+### Trips on the globe (Owner, not built)
+- Link the places from one trip together, in a colour of their own, and be able to show all my trips in one go.
+- Seen on the real map: the pins already trace the routes of past trips, so a trip needs its places in order.
+
 ### Colours (Owner, built 24 Dec 26)
 - Whole country filled: **green** been, **blue** want to go, **purple** next trip. Satellite greys the rest.
 - Been and going back: stays green with a purple dot (Suggested).
@@ -85,6 +89,7 @@ Place first, which links to the reason for the trip, which then brings up who I 
 
 ## Refinement
 **Globe, still to do (Owner):**
+- **Pins shrink when zoomed out,** to make room, especially once UNESCO sites are added. Restaurants, stadiums and the like only show when zoomed into the country.
 - Once the flat map exists, the heading toggles between Globe and Map.
 
 **Others:**
