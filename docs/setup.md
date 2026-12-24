@@ -5,11 +5,11 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
 ## A. Create the database (about 10 minutes)
 1. Go to **supabase.com** and sign in.
 2. Click **New project**. Name: `travel`. Region: **Sydney**. Click **Generate a password** and save it in your password manager. Click **Create new project** and wait about 2 minutes.
-3. Left menu → **SQL Editor** → **New query**. For each file below, in this order: open it, click **Copy raw file** (two-squares icon, top right of the file), paste into the editor, click **Run**, and check it says "Success". Then clear the editor for the next one.
-   1. travel-app `supabase/migrations/0001_core.sql`
-   2. travel-app `supabase/migrations/0002_planner_requests.sql`
-   3. travel-planner `supabase/planner/P001_globe.sql`
-   4. travel-planner `supabase/planner/P002_notes.sql`
+3. Left menu → **SQL Editor** → **New query**. For each link below, in this order: open the link (it shows plain text), select all (**Cmd+A** on a Mac, **Ctrl+A** on Windows), copy, paste into the editor, click **Run**, and check it says "Success". Then clear the editor for the next one.
+   1. [0001_core.sql](https://raw.githubusercontent.com/jcm-book-library/travel-app/main/supabase/migrations/0001_core.sql)
+   2. [0002_planner_requests.sql](https://raw.githubusercontent.com/jcm-book-library/travel-app/main/supabase/migrations/0002_planner_requests.sql)
+   3. [P001_globe.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P001_globe.sql)
+   4. [P002_notes.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P002_notes.sql)
 
 ## B. Sign-in settings (about 5 minutes)
 1. Left menu → **Authentication** → **Users** → **Add user** → **Create new user**. Type your email, any long password (you won't use it), tick **Auto Confirm User**, click **Create user**.
