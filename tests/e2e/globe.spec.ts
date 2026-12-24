@@ -55,7 +55,7 @@ for (const [name, width, height, scheme] of [
       await card.getByRole('button', { name: 'Want to go' }).click()
       await expect(card.getByRole('button', { name: '✓ Want to go' })).toBeVisible()
       await card.getByRole('button', { name: 'Been' }).click()
-      await expect(page.getByText('1 country · <1% of the UN 193')).toBeVisible()
+      await expect(page.getByText('Countries - 1')).toBeVisible()
       await card.getByLabel('Years').fill('20144')
       await card.getByRole('button', { name: 'Save years' }).click()
       await expect(card.getByRole('alert')).toBeVisible()
@@ -65,7 +65,7 @@ for (const [name, width, height, scheme] of [
       await noSidewaysScroll(page)
       await card.getByRole('button', { name: '✓ Been' }).click()
       await card.getByRole('button', { name: 'Remove' }).click()
-      await expect(page.getByText('0 countries')).toBeVisible()
+      await expect(page.getByText('Countries - 0')).toBeVisible()
     })
 
     test('Vatican City can be tapped, and the list has its own search', async ({ page }) => {
@@ -85,6 +85,40 @@ for (const [name, width, height, scheme] of [
       if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/home-${page.viewportSize()!.width}.png` })
     })
 
+    test('next trip, and going back somewhere', async ({ page }) => {
+      await open(page)
+      const card = page.getByRole('region', { name: 'Country' })
+      await findCountry(page, 'Austria')
+      await card.getByRole('button', { name: 'Next trip' }).click()
+      await expect(card.getByRole('button', { name: '✓ Next trip' })).toBeVisible()
+      await expect(page.getByText('Countries - 0')).toBeVisible()
+      await card.getByRole('button', { name: 'Been' }).click() // the trip happened
+      await expect(card.getByRole('button', { name: 'Next trip', exact: true })).toHaveAttribute('aria-pressed', 'false')
+      await card.getByRole('button', { name: 'Next trip' }).click() // and again
+      await expect(card.getByText('going back next trip')).toBeVisible()
+      await expect(page.getByText('Countries - 1')).toBeVisible()
+      await card.getByRole('button', { name: 'Close' }).click()
+      for (const [name, tick] of [['Czechia', 'Want to go'], ['Hungary', 'Next trip'], ['Hong Kong', 'Been']]) {
+        await findCountry(page, name)
+        await card.getByRole('button', { name: tick }).click()
+        await expect(card.getByRole('button', { name: `✓ ${tick}` })).toBeVisible()
+        await card.getByRole('button', { name: 'Close' }).click()
+      }
+      await expect(page.getByText('Territories - 1')).toBeVisible()
+      await page.getByRole('button', { name: 'My list' }).click()
+      const list = page.getByRole('dialog', { name: 'My list' })
+      await expect(list.getByRole('heading', { name: 'Next trip (2)' })).toBeVisible()
+      await expect(list.getByRole('heading', { name: 'Want to go (1)' })).toBeVisible()
+      const box = (await list.boundingBox())!
+      expect(box.x).toBeGreaterThan(40)
+      expect(Math.round(box.x + box.width)).toBe(page.viewportSize()!.width)
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/list-${page.viewportSize()!.width}.png` })
+      await page.mouse.click(15, 300) // beside the panel
+      await expect(list).toBeHidden()
+      await page.getByRole('link', { name: 'Insights' }).click()
+      await expect(page.getByText('1 of the 193 UN countries')).toBeVisible()
+    })
+
     test('Scotland and Wales are ticked on their own', async ({ page }) => {
       await open(page)
       const card = page.getByRole('region', { name: 'Country' })
@@ -96,7 +130,7 @@ for (const [name, width, height, scheme] of [
         if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/uk-${name}-${page.viewportSize()!.width}.png` })
         await card.getByRole('button', { name: 'Close' }).click()
       }
-      await expect(page.getByText('2 countries · <1% of the UN 193')).toBeVisible()
+      await expect(page.getByText('Countries - 2')).toBeVisible()
       await page.getByRole('button', { name: 'My list' }).click()
       const list = page.getByRole('dialog', { name: 'My list' })
       await expect(list.getByRole('button', { name: /Wales/ })).toBeVisible()
@@ -131,14 +165,14 @@ for (const [name, width, height, scheme] of [
       await editor.getByRole('button', { name: 'Save' }).first().click()
       await expect(page.getByText('✓ Added Madeupton')).toBeVisible()
       await page.getByRole('button', { name: 'Close' }).click()
-      await expect(page.getByText('1 country · <1%')).toBeVisible()
+      await expect(page.getByText('Countries - 1')).toBeVisible()
 
       await page.getByRole('button', { name: 'My list' }).click()
       await page.getByRole('button', { name: /Madeupton/ }).click()
       const edit = page.getByRole('dialog', { name: 'Edit place' })
       await edit.getByRole('button', { name: 'Delete' }).click()
       await edit.getByRole('button', { name: 'Delete place' }).click()
-      await expect(page.getByText('0 countries')).toBeVisible()
+      await expect(page.getByText('Countries - 0')).toBeVisible()
     })
 
     test('type a city, add it, then the next; search everywhere for a village', async ({ page }) => {

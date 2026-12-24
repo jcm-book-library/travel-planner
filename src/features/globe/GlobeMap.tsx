@@ -27,6 +27,7 @@ interface Props {
   look: Look
   been: string[]
   want: string[]
+  next: string[]
   places: LogPlace[]
   notes: Note[]
   /** When set, a tap drops this pin instead of opening things. */
@@ -87,6 +88,9 @@ const pinPoint = (pin: Point | null | undefined) => points(pin ? [{ ...pin, id: 
 function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
   const satellite = look === 'satellite'
   const none = points([])
+  const state = ['string', ['feature-state', 'state'], '']
+  const byState = (been: unknown, want: unknown, next: unknown, other: unknown) =>
+    ['match', state, 'been', been, 'want', want, 'next', next, other] as never
   const pinLayer = (id: string, color: string) => ({
     id,
     type: 'symbol' as const,
@@ -129,8 +133,9 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         type: 'fill',
         source: 'countries',
         paint: {
-          'fill-color': ['case', ['boolean', ['feature-state', 'been'], false], p.been, p.land],
-          'fill-opacity': satellite ? ['case', ['boolean', ['feature-state', 'been'], false], 0.35, 0] : 1,
+          // Over the pictures, places I haven't been are greyed and the rest tinted.
+          'fill-color': byState(p.been, p.want, p.next, satellite ? '#7d848c' : p.land),
+          'fill-opacity': satellite ? byState(0.55, 0.55, 0.6, 0.7) : 1,
           'fill-antialias': !satellite,
         },
       },
@@ -145,15 +150,6 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         },
       },
       {
-        id: 'want',
-        type: 'line',
-        source: 'countries',
-        paint: {
-          'line-color': p.want,
-          'line-width': ['case', ['boolean', ['feature-state', 'want'], false], 2.5, 0],
-        },
-      },
-      {
         // Tiny countries are too small to see from far out, so they get a dot.
         id: 'dots',
         type: 'circle',
@@ -162,11 +158,11 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         filter: ['get', 'tiny'],
         paint: {
           'circle-radius': 3.5,
-          'circle-color': ['case', ['boolean', ['feature-state', 'been'], false], p.been, p.surface],
-          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'been'], false], '#1a1206', p.want],
+          'circle-color': byState(p.been, p.want, p.next, p.land),
+          'circle-stroke-color': '#0b0f14',
           'circle-stroke-width': 1.5,
-          'circle-opacity': ['case', ['boolean', ['feature-state', 'shown'], false], 1, 0],
-          'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'shown'], false], 1, 0],
+          'circle-opacity': byState(1, 1, 1, 0),
+          'circle-stroke-opacity': byState(1, 1, 1, 0),
         },
       },
       {
@@ -193,6 +189,22 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
           'text-color': satellite ? '#ffffff' : p.ink,
           'text-halo-color': satellite ? '#05070a' : p.halo,
           'text-halo-width': 1.3,
+        },
+      },
+      {
+        // Been, and going back: stays green with a purple dot.
+        id: 'again',
+        type: 'circle',
+        source: 'labels',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 4, 5, 7],
+          // On the country from far out; clear of its name once names show.
+          'circle-translate': ['interpolate', ['linear'], ['zoom'], 2.2, ['literal', [0, 0]], 4, ['literal', [0, -16]]],
+          'circle-color': p.next,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 1.5,
+          'circle-opacity': ['case', ['boolean', ['feature-state', 'again'], false], 1, 0],
+          'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'again'], false], 1, 0],
         },
       },
       pinLayer('notes', p.ink),
@@ -231,7 +243,7 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
   const [tilesFailed, setTilesFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const scheme = useScheme()
-  const { look, been, want, places, notes, pin } = props
+  const { look, been, want, next, places, notes, pin } = props
 
   useEffect(() => {
     let active = true
@@ -337,14 +349,18 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
 
   useEffect(() => {
     if (!ready) return
-    const codes = new Set([...been, ...want])
     for (const source of ['countries', 'labels']) {
       ready.removeFeatureState({ source })
-      for (const id of codes) {
-        ready.setFeatureState({ source, id }, { been: been.includes(id), want: want.includes(id), shown: true })
-      }
+      const set = (ids: string[], value: object) => ids.forEach((id) => ready.setFeatureState({ source, id }, value))
+      set(want, { state: 'want' })
+      set(next, { state: 'next' })
+      set(been, { state: 'been' })
+      set(
+        next.filter((c) => been.includes(c)),
+        { again: true },
+      )
     }
-  }, [ready, been, want])
+  }, [ready, been, want, next])
 
   useEffect(() => {
     ready?.getSource<GeoJSONSource>('places')?.setData(placePoints(places))

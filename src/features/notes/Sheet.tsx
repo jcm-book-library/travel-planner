@@ -1,7 +1,15 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
-// Full-screen dialog: takes focus, keeps Tab inside, Escape closes.
-export default function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+interface Props {
+  label: string
+  /** A panel on the right that leaves the page showing, instead of the full screen. */
+  side?: boolean
+  onClose: () => void
+  children: ReactNode
+}
+
+// Dialog: takes focus, keeps Tab inside, Escape closes.
+export default function Sheet({ label, side = false, onClose, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -38,9 +46,16 @@ export default function Sheet({ label, onClose, children }: { label: string; onC
     }
   }
 
-  return (
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref} onKeyDown={onKeyDown}>
+  const sheet = (
+    <div className={side ? 'sheet sheet-side' : 'sheet'} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref} onKeyDown={onKeyDown}>
       <div className="sheet-body">{children}</div>
     </div>
+  )
+  if (!side) return sheet
+  return (
+    <>
+      <div className="sheet-backdrop" onClick={onClose} />
+      {sheet}
+    </>
   )
 }

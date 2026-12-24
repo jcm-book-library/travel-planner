@@ -20,6 +20,11 @@ Three lists, the same way as the owner's other apps:
 - The globe is the centrepiece.
 - Look: clean, polished, minimalist and modern. Darker mode with lighter, close-to-highlighter colours for buttons and border lines: green, yellow, blue, purple, pink.
 
+### Colours (Owner, built 24 Dec 26)
+- Whole country filled: **green** been, **blue** want to go, **purple** next trip. Satellite greys the rest.
+- Been and going back: stays green with a purple dot (Suggested).
+- Next trip is ticked by hand for now; later it could come from a planned trip.
+
 ### Memories (Owner)
 - What gets logged: **countries**, **towns and cities**, **restaurants**, **sites** (UNESCO, stadiums and so on).
 - Each of those has a page to itself, used as a way to tell stories. (Open: separate pages, or filters inside Where and When?)
@@ -70,7 +75,6 @@ Place first, which links to the reason for the trip, which then brings up who I 
 4. **Saved places:** what is in Google Maps and Apple Maps now, and what is worth keeping?
 5. **Sharing:** with whom, and do they only look or add their own? Everything is private to the owner today.
 6. **Bookings:** private details; today's rules keep them out of the Planner.
-7. **Look:** which colour means what?
 
 ## Shiny Things
 - **Photos** (Owner): the food, and a selfie with whoever I went with. To solve: storage (the free Supabase plan has 1 GB) and privacy.
@@ -80,13 +84,8 @@ Place first, which links to the reason for the trip, which then brings up who I 
 - **Red border** (Owner): countries the Australian government says not to travel to. Smartraveller gives advice levels, and they change, so it needs a source to refresh from. Check what Smartraveller offers.
 
 ## Refinement
-**Globe batch (Owner, 24 Dec 26):**
-- Colours fill the whole country, no border colours: **green** been, **blue** want to go, **purple** next trip. Not a fan of the yellow. ("Next trip" needs a small database change, or could come from a planned trip. Open: which colour wins when a country is both been and next trip.)
-- "My list" opens as a sidebar on the right instead of a new page.
-- Under the "Globe" heading, on two lines: "Countries - number" and "Territories - number". The UN % moves to Insights.
+**Globe, still to do (Owner):**
 - Once the flat map exists, the heading toggles between Globe and Map.
-- **Satellite look:** hard to tell which countries are visited. Grey the ones not been to, and tint the rest green, blue or purple to match the plain look. (The amber tint vanishes over desert. Keep the grey light enough for the picture to show through.)
-- Plain look: oceans a bit bluer, not massively; quite dark now.
 
 **Others:**
 - **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.

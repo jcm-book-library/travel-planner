@@ -76,7 +76,7 @@ travel-planner/
   public/                 manifest.webmanifest, icons/
   src/
     main.tsx
-    app/                  routes, layout, bottom nav (Globe, Notes, Trips, Stats)
+    app/                  routes, layout, bottom nav (Globe, Notes, Trips, Insights)
     features/
       auth/               email + password sign-in (owner's choice, 24 Dec 26: Supabase locks the code email behind custom SMTP)
       notes/              notes (table `ideas`): list, filters, editor, quick add, offline outbox

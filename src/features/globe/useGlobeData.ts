@@ -7,7 +7,7 @@ import { listMyNotes } from '../notes/notesApi'
 import type { Note } from '../notes/types'
 import { insertRow, loadGlobe, softDelete, updateRow, type GlobeRows } from './globeApi'
 import { countriesFrom } from './logic'
-import type { LogPlace, Mark } from './types'
+import type { LogPlace, Mark, MarkChange } from './types'
 
 interface Data extends GlobeRows {
   notes: Note[]
@@ -85,7 +85,7 @@ export function useGlobeData() {
   const actions = useMemo(
     () => ({
       /** Tick, change or (with null) clear a country. */
-      setMark: (itemId: string, current: Mark | undefined, next: Pick<Mark, 'state' | 'years'> | null) => {
+      setMark: (itemId: string, current: Mark | undefined, next: MarkChange | null) => {
         if (!next) {
           if (!current) return Promise.resolve()
           return commit(

@@ -6,8 +6,10 @@
   --ink: #e9edf2;
   --muted: #9aa5b2;
   --line: rgba(233, 237, 242, 0.12);
-  --been: #f0a83c;
-  --want: #69c3dc;
+  --been: #4fdc8c;
+  --want: #5fb0ff;
+  --next: #b99aff;
+  --on-fill: #0b0f14;
   --danger: #ff7b72;
   --nav-h: 64px;
   --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -23,8 +25,10 @@
     --ink: #16202b;
     --muted: #556170;
     --line: rgba(22, 32, 43, 0.12);
-    --been: #b86e0f;
-    --want: #1d7f99;
+    --been: #13783f;
+    --want: #1a66b8;
+    --next: #7443d1;
+    --on-fill: #ffffff;
     --danger: #c4302b;
   }
 }
@@ -105,7 +109,7 @@ p {
 .btn-primary {
   background: var(--been);
   border-color: transparent;
-  color: #111;
+  color: var(--on-fill);
 }
 
 .btn-link {

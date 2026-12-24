@@ -296,3 +296,21 @@ textarea.field {
   text-align: left;
   cursor: pointer;
 }
+
+.sheet-side {
+  left: auto;
+  width: min(400px, 86vw);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+
+.sheet-side .sheet-head {
+  background: var(--surface);
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.35);
+}

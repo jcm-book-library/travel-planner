@@ -34,8 +34,8 @@ const tabs: { to: string; label: string; icon: ReactNode }[] = [
     ),
   },
   {
-    to: '/stats',
-    label: 'Stats',
+    to: '/insights',
+    label: 'Insights',
     icon: <path d="M5 20V11M12 20V4M19 20v-6" />,
   },
 ]

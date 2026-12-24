@@ -19,6 +19,7 @@ export interface Palette {
   border: string
   been: string
   want: string
+  next: string
   ink: string
   halo: string
   surface: string
@@ -26,11 +27,11 @@ export interface Palette {
 
 export const PALETTES: Record<'dark' | 'light', Palette> = {
   dark: {
-    sea: '#0d1a27', land: '#435265', border: '#0d1a27', been: '#f0a83c', want: '#69c3dc',
+    sea: '#143553', land: '#4a5665', border: '#0d1a27', been: '#3fc47a', want: '#4d9ff0', next: '#a582f5',
     ink: '#e9edf2', halo: '#05070a', surface: '#10141a',
   },
   light: {
-    sea: '#c9dbe8', land: '#f6f4ee', border: '#a9b6c2', been: '#e0922f', want: '#1d7f99',
+    sea: '#b4d7ef', land: '#f6f4ee', border: '#8fa1b1', been: '#5fcb8e', want: '#6fb1f2', next: '#b294f2',
     ink: '#16202b', halo: '#ffffff', surface: '#ffffff',
   },
 }
@@ -50,7 +51,7 @@ export async function addStickers(map: MapLibreMap, p: Palette): Promise<void> {
   await Promise.all(
     Object.entries(PATHS).map(async ([name, path]) => {
       const img = new Image(SIZE * 2, SIZE * 2)
-      img.src = `data:image/svg+xml,${encodeURIComponent(name === 'note' ? svg(path, p.surface, p.want) : svg(path, p.been, '#1a1206'))}`
+      img.src = `data:image/svg+xml,${encodeURIComponent(name === 'note' ? svg(path, p.surface, p.want) : svg(path, p.been, '#0b1a11'))}`
       await img.decode()
       if (!map.hasImage(`sticker-${name}`)) map.addImage(`sticker-${name}`, img, { pixelRatio: 2 })
     }),

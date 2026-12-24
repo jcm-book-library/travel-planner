@@ -40,7 +40,7 @@
 
 .globe-credit {
   position: absolute;
-  top: calc(max(12px, env(safe-area-inset-top)) + 68px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 92px);
   left: max(16px, env(safe-area-inset-left));
   right: 16px;
   margin: 0;
@@ -59,7 +59,7 @@
   left: 0;
   right: 0;
   padding: max(12px, env(safe-area-inset-top)) 16px 28px max(16px, env(safe-area-inset-left));
-  background: linear-gradient(var(--space) 45%, transparent);
+  background: linear-gradient(var(--space) 60%, transparent);
   pointer-events: none;
   text-shadow: 0 0 4px var(--space);
 }
@@ -144,12 +144,12 @@
 
 .tick-been[aria-pressed='true'] {
   background: var(--been);
-  color: #111;
+  color: var(--on-fill);
 }
 
 .tick-want[aria-pressed='true'] {
-  border-color: var(--want);
-  box-shadow: inset 0 0 0 1px var(--want);
+  background: var(--want);
+  color: var(--on-fill);
 }
 
 .years-form {
@@ -208,4 +208,29 @@
 
 .add-hint {
   margin: 16px 0 6px;
+}
+
+.tick-next[aria-pressed='true'] {
+  background: var(--next);
+  color: var(--on-fill);
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border-radius: 50%;
+}
+
+.swatch-been {
+  background: var(--been);
+}
+
+.swatch-want {
+  background: var(--want);
+}
+
+.swatch-next {
+  background: var(--next);
 }
