@@ -14,10 +14,19 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
 ## B. Sign-in settings (about 5 minutes)
 1. Left menu → **Authentication** → **Users** → **Add user** → **Create new user**. Type your email, any long password (you won't use it), tick **Auto Confirm User**, click **Create user**.
 2. **Authentication** → **Sign In / Providers**: turn **off** "Allow new users to sign up". (Only people you add can sign in. Add your sister the same way later.)
-3. **Authentication** → **Emails** (or **Email Templates**) → **Magic Link**. Replace the message body with:
-   `Your Travel Planner code is {{ .Token }}. It expires in 1 hour.`
-   Set the subject to `Your sign-in code`. Click **Save**. (This makes the email carry a code instead of a link.)
-4. **Authentication** → **Sign In / Providers** → **Email**: if there's an **Email OTP Length** setting, set it to **6**. Click **Save**.
+3. **Let Supabase send emails from your Gmail** (needed before the email can carry a code; Supabase's own sender can't be changed):
+   1. Google: go to **myaccount.google.com** → **Security** → make sure **2-Step Verification** is on.
+   2. Go to **myaccount.google.com/apppasswords** → name it `Supabase travel` → **Create**. Copy the 16-letter password (keep it in your password manager; never paste it into a chat).
+   3. Supabase: **Authentication** → **Emails** → **Set up SMTP** (or the **SMTP Settings** tab). Turn on **Enable custom SMTP** and fill in:
+      - Sender email: your Gmail address. Sender name: `Travel Planner`.
+      - Host: `smtp.gmail.com`. Port: `465`.
+      - Username: your Gmail address. Password: the 16-letter app password (no spaces).
+   4. Click **Save**.
+4. **Authentication** → **Emails** → **Magic link or OTP**. Now you can type:
+   - Subject: `Your sign-in code`
+   - Body (click **Source** first): `<p>Your Travel Planner code is <strong>{{ .Token }}</strong>. It expires in 1 hour.</p>`
+   - Click **Save**.
+5. **Authentication** → **Sign In / Providers** → **Email**: if there's an **Email OTP Length** setting, set it to **6**. Click **Save**.
 
 ## C. Connect the app (about 5 minutes)
 1. In Supabase: **Project Settings** → **API Keys**. Copy the **publishable** key (it may be called **anon** under "Legacy API keys"). Never copy the **secret** or **service_role** key.
@@ -35,4 +44,4 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
 
 ## Things to know
 - The free database **pauses after 7 days unused**. If the app says it can't connect, open supabase.com, open the project, and click **Restore**. (A keep-awake job can come later.)
-- The free email sender only allows a few codes per hour. You stay signed in, so this rarely matters.
+- Codes are sent from your Gmail (up to about 500 emails a day, far more than you'll need). You stay signed in, so you'll rarely need one.
