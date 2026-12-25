@@ -5,7 +5,8 @@ import { COUNTRIES, countryName, flagEmoji, TICKABLE, UK_NATIONS } from '../../s
 import citiesText from '../../src/features/globe/cities.json?raw'
 import { readCities, searchCities } from '../../src/features/globe/cities'
 import { readHits, readReply, reverseLookup, searchEverywhere } from '../../src/lib/geocode'
-import { countBeen, countriesFrom, nextCodes, parseYears, pinnedNotes, splitUk, wantedCodes } from '../../src/features/globe/logic'
+import { fromFlat, toFlat } from '../../src/features/globe/flat'
+import { changeMark, countBeen, countriesFrom, flaggedCodes, parseYears, pinnedNotes, splitUk, wantedCodes } from '../../src/features/globe/logic'
 import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
 import type { CountryItem, LogPlace, Mark } from '../../src/features/globe/types'
 import type { Note } from '../../src/features/notes/types'
@@ -33,7 +34,7 @@ describe('countries', () => {
   })
   it('keeps the next trip apart from been and want', () => {
     const marks = [{ ...mark('AT', 'been'), next_trip: true }, { ...mark('LI', 'want'), next_trip: false }]
-    expect(nextCodes(items, marks)).toEqual(['AT'])
+    expect(flaggedCodes(items, marks, 'next_trip')).toEqual(['AT'])
   })
   it('drops a wish once I have been', () => {
     const marks = [mark('AT', 'want'), mark('LI', 'want')]
@@ -98,6 +99,34 @@ describe('world shapes', () => {
     const v = countryView(world, 'FR')!
     expect(v.span).toBeLessThan(12)
     expect(v.lat).toBeGreaterThan(44)
+  })
+})
+
+describe('flat map', () => {
+  it('goes there and back', () => {
+    for (const [lng, lat] of [[0, 0], [145, -38], [-170, 71], [179, -85], [12.5, 41.9]]) {
+      const back = fromFlat(...toFlat(lng, lat))!
+      expect(back[0]).toBeCloseTo(lng, 4)
+      expect(back[1]).toBeCloseTo(lat, 4)
+    }
+  })
+  it('knows the edge of the world', () => {
+    expect(toFlat(180, 0)[0]).toBeCloseTo(180, 6)
+    expect(fromFlat(179, 60)).toBeNull()
+    expect(fromFlat(0, 80)).toBeNull()
+  })
+})
+
+describe('changing a mark', () => {
+  const been = { id: '1', list_item_id: 'AT', state: 'been' as const, years: [2014] }
+  it('keeps the rest when marking somewhere unable', () => {
+    expect(changeMark(been, { unable: true })).toEqual({ state: 'been', years: [2014], unable: true })
+    expect(changeMark(undefined, { unable: true })).toEqual({ state: 'none', years: [], unable: true })
+  })
+  it('keeps unable when the visit is removed, and drops the mark once nothing is left', () => {
+    expect(changeMark({ ...been, unable: true }, { state: 'none' })).toEqual({ state: 'none', years: [], unable: true })
+    expect(changeMark({ ...been, unable: true, state: 'none' }, { unable: false })).toBeNull()
+    expect(changeMark(been, { state: 'none' })).toBeNull()
   })
 })
 

@@ -13,7 +13,7 @@ for (const size of sizes) {
 
       test('opens on Globe with the not-connected banner', async ({ page }) => {
         await page.goto('./')
-        await expect(page.getByRole('heading', { level: 1, name: 'Globe' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Globe', exact: true })).toBeVisible()
         await expect(page.getByText('Not connected to the database yet.')).toBeVisible()
       })
 

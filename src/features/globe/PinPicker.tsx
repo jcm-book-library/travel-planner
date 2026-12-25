@@ -3,7 +3,7 @@ import { reverseLookup } from '../../lib/geocode'
 import Sheet from '../notes/Sheet'
 import { countryText } from '../notes/CountryPicker'
 import GlobeMap, { type Look } from './GlobeMap'
-import LookSwitch from './LookSwitch'
+import LookButton from './LookButton'
 import type { Pin, Point } from './types'
 
 interface Props {
@@ -48,6 +48,7 @@ export default function PinPicker({ start, onUse, onRemove, onClose }: Props) {
           been={NOTHING}
           want={NOTHING}
           next={NOTHING}
+          unable={NOTHING}
           places={NOTHING}
           notes={NOTHING}
           pin={pin}
@@ -67,7 +68,9 @@ export default function PinPicker({ start, onUse, onRemove, onClose }: Props) {
                 ? `Pin in ${countryText(country)}. Tap to move it.`
                 : 'Tap the map to move the pin.'}
           </p>
-          <LookSwitch look={look} onChange={setLook} />
+          <div className="globe-row">
+            <LookButton look={look} onChange={setLook} />
+          </div>
           <button type="button" className="btn btn-primary" disabled={!pin || busy} onClick={() => void use()}>
             {busy ? 'Finding the name…' : 'Use this pin'}
           </button>

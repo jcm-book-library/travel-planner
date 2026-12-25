@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { countryName } from '../../lib/countries'
+import { countryName, TICKABLE } from '../../lib/countries'
 import { searchEverywhere, type Hit } from '../../lib/geocode'
 import { countryText } from '../notes/CountryPicker'
 import Sheet from '../notes/Sheet'
@@ -13,6 +13,7 @@ interface Props {
   added?: string
   places: LogPlace[]
   onPick: (f: Found) => void
+  onCountry: (code: string) => void
   onOpen: (id: string) => void
   onPin: () => void
   onClose: () => void
@@ -26,7 +27,7 @@ const KINDS: Record<string, PlaceKind> = {
 const asFound = ({ type, ...hit }: Hit): Found => ({ ...hit, kind: KINDS[type] ?? 'other' })
 
 /** Type a name, tap it. The pin and country fill themselves in. */
-export default function AddPlace({ country, added, places, onPick, onOpen, onPin, onClose }: Props) {
+export default function AddPlace({ country, added, places, onPick, onCountry, onOpen, onPin, onClose }: Props) {
   const [limit, setLimit] = useState(country)
   const [text, setText] = useState('')
   const [list, setList] = useState<CityList | null>(null)
@@ -46,6 +47,13 @@ export default function AddPlace({ country, added, places, onPick, onOpen, onPin
   }, [])
 
   const near = useMemo(() => (list ? searchCities(list, text, code) : []), [list, text, code])
+  const countries = useMemo(() => {
+    const q = fold(text.trim())
+    if (limit || q.length < 2) return []
+    const named = TICKABLE.map(([c]) => ({ code: c, name: fold(countryName(c)) }))
+    const starts = named.filter((c) => c.name.startsWith(q))
+    return [...starts, ...named.filter((c) => c.name.includes(` ${q}`))].slice(0, 4)
+  }, [text, limit])
   const typed = text.trim().length > 1
   const known = (f: Found) => places.find((p) => p.country_code === f.country_code && fold(p.name) === fold(f.name))
 
@@ -71,7 +79,7 @@ export default function AddPlace({ country, added, places, onPick, onOpen, onPin
   }
 
   return (
-    <Sheet label="Add a city or place" onClose={onClose}>
+    <Sheet label="Add a country, city or place" onClose={onClose}>
       <div className="sheet-head">
         <button type="button" className="btn-link" onClick={onClose}>
           Close
@@ -87,8 +95,8 @@ export default function AddPlace({ country, added, places, onPick, onOpen, onPin
         <input
           className="field"
           type="search"
-          aria-label="City or place name"
-          placeholder="Type a city or town…"
+          aria-label="Country, city or place name"
+          placeholder="Type a country, city or town…"
           autoFocus
           autoComplete="off"
           enterKeyHint="search"
@@ -104,6 +112,17 @@ export default function AddPlace({ country, added, places, onPick, onOpen, onPin
           </button>
         )}
         {listFailed && <p className="error">Couldn't load the city list. You can still search everywhere.</p>}
+        {countries.length > 0 && (
+          <ul className="card-list" aria-label="Countries">
+            {countries.map((c) => (
+              <li key={c.code}>
+                <button type="button" onClick={() => onCountry(c.code)}>
+                  {countryText(c.code)} <span className="muted">country</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <ul className="card-list" aria-label="Cities and towns">
           {near.map(row)}
         </ul>

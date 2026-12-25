@@ -28,10 +28,13 @@ async function open(page: Page) {
 }
 
 async function findCountry(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Tick a country' }).click()
-  await page.getByRole('searchbox', { name: 'Search countries' }).fill(name)
-  await page.getByRole('dialog').getByRole('button', { name }).click()
+  await page.getByRole('button', { name: '+ Add', exact: true }).click()
+  await page.getByRole('searchbox', { name: /Country, city/ }).fill(name)
+  await page.getByRole('list', { name: 'Countries' }).getByRole('button', { name }).first().click()
 }
+
+const count = (page: Page, what: string, n: number) =>
+  expect(page.locator('.globe-counts')).toContainText(`${what}${n}`)
 
 async function tapMiddle(page: Page) {
   const box = (await page.locator('.globe-canvas').last().boundingBox())!
@@ -55,7 +58,7 @@ for (const [name, width, height, scheme] of [
       await card.getByRole('button', { name: 'Want to go' }).click()
       await expect(card.getByRole('button', { name: '✓ Want to go' })).toBeVisible()
       await card.getByRole('button', { name: 'Been' }).click()
-      await expect(page.getByText('Countries - 1')).toBeVisible()
+      await count(page, 'Countries', 1)
       await card.getByLabel('Years').fill('20144')
       await card.getByRole('button', { name: 'Save years' }).click()
       await expect(card.getByRole('alert')).toBeVisible()
@@ -65,7 +68,7 @@ for (const [name, width, height, scheme] of [
       await noSidewaysScroll(page)
       await card.getByRole('button', { name: '✓ Been' }).click()
       await card.getByRole('button', { name: 'Remove' }).click()
-      await expect(page.getByText('Countries - 0')).toBeVisible()
+      await count(page, 'Countries', 0)
     })
 
     test('Vatican City can be tapped, and the list has its own search', async ({ page }) => {
@@ -91,12 +94,12 @@ for (const [name, width, height, scheme] of [
       await findCountry(page, 'Austria')
       await card.getByRole('button', { name: 'Next trip' }).click()
       await expect(card.getByRole('button', { name: '✓ Next trip' })).toBeVisible()
-      await expect(page.getByText('Countries - 0')).toBeVisible()
+      await count(page, 'Countries', 0)
       await card.getByRole('button', { name: 'Been' }).click() // the trip happened
       await expect(card.getByRole('button', { name: 'Next trip', exact: true })).toHaveAttribute('aria-pressed', 'false')
       await card.getByRole('button', { name: 'Next trip' }).click() // and again
       await expect(card.getByText('going back next trip')).toBeVisible()
-      await expect(page.getByText('Countries - 1')).toBeVisible()
+      await count(page, 'Countries', 1)
       await card.getByRole('button', { name: 'Close' }).click()
       for (const [name, tick] of [['Czechia', 'Want to go'], ['Hungary', 'Next trip'], ['Hong Kong', 'Been']]) {
         await findCountry(page, name)
@@ -104,7 +107,7 @@ for (const [name, width, height, scheme] of [
         await expect(card.getByRole('button', { name: `✓ ${tick}` })).toBeVisible()
         await card.getByRole('button', { name: 'Close' }).click()
       }
-      await expect(page.getByText('Territories - 1')).toBeVisible()
+      await count(page, 'Territories', 1)
       await page.getByRole('button', { name: 'My list' }).click()
       const list = page.getByRole('dialog', { name: 'My list' })
       await expect(list.getByRole('heading', { name: 'Next trip (2)' })).toBeVisible()
@@ -130,7 +133,7 @@ for (const [name, width, height, scheme] of [
         if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/uk-${name}-${page.viewportSize()!.width}.png` })
         await card.getByRole('button', { name: 'Close' }).click()
       }
-      await expect(page.getByText('Countries - 2')).toBeVisible()
+      await count(page, 'Countries', 2)
       await page.getByRole('button', { name: 'My list' }).click()
       const list = page.getByRole('dialog', { name: 'My list' })
       await expect(list.getByRole('button', { name: /Wales/ })).toBeVisible()
@@ -148,7 +151,7 @@ for (const [name, width, height, scheme] of [
 
     test('drop a pin, save the place, edit and delete it', async ({ page }) => {
       const seen = await open(page)
-      await page.getByRole('button', { name: 'Add a city or place' }).click()
+      await page.getByRole('button', { name: '+ Add', exact: true }).click()
       await page.getByRole('button', { name: 'Drop a pin on the map instead' }).click()
       const picker = page.getByRole('dialog', { name: 'Drop a pin' })
       await expect(picker.locator('[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
@@ -165,20 +168,20 @@ for (const [name, width, height, scheme] of [
       await editor.getByRole('button', { name: 'Save' }).first().click()
       await expect(page.getByText('✓ Added Madeupton')).toBeVisible()
       await page.getByRole('button', { name: 'Close' }).click()
-      await expect(page.getByText('Countries - 1')).toBeVisible()
+      await count(page, 'Countries', 1)
 
       await page.getByRole('button', { name: 'My list' }).click()
       await page.getByRole('button', { name: /Madeupton/ }).click()
       const edit = page.getByRole('dialog', { name: 'Edit place' })
       await edit.getByRole('button', { name: 'Delete' }).click()
       await edit.getByRole('button', { name: 'Delete place' }).click()
-      await expect(page.getByText('Countries - 0')).toBeVisible()
+      await count(page, 'Countries', 0)
     })
 
     test('type a city, add it, then the next; search everywhere for a village', async ({ page }) => {
       const seen = await open(page)
-      await page.getByRole('button', { name: 'Add a city or place' }).click()
-      const add = page.getByRole('dialog', { name: 'Add a city or place' })
+      await page.getByRole('button', { name: '+ Add', exact: true }).click()
+      const add = page.getByRole('dialog', { name: 'Add a country, city or place' })
       const field = add.getByRole('searchbox')
       await field.fill('salzb')
       await add.getByRole('button', { name: 'Salzburg Austria', exact: true }).click()
@@ -216,7 +219,7 @@ for (const [name, width, height, scheme] of [
       await open(page)
       await findCountry(page, 'Austria')
       const card = page.getByRole('region', { name: 'Country' })
-      const add = page.getByRole('dialog', { name: 'Add a city or place' })
+      const add = page.getByRole('dialog', { name: 'Add a country, city or place' })
       const editor = page.getByRole('dialog', { name: 'Add a place', exact: true })
       await card.getByRole('button', { name: '+ Add a city or place here' }).click()
       for (const [name, kind] of [['Salzburg', 'City'], ['Graz', 'City'], ['Linz', 'Venue']]) {
@@ -239,6 +242,57 @@ for (const [name, width, height, scheme] of [
       await noSidewaysScroll(page)
     })
 
+    test('dots light up one colour, unable sits beside been, and the flat map works', async ({ page }) => {
+      test.slow()
+      await open(page)
+      const card = page.getByRole('region', { name: 'Country' })
+      for (const [name, ...ticks] of [['Austria', 'Been'], ['Hungary', 'Been', 'Unable'], ['Poland', 'Next trip'], ['Italy', 'Want to go'], ['Ukraine', 'Unable'], ['Australia', 'Been']]) {
+        await findCountry(page, name)
+        for (const t of ticks) {
+          await card.getByRole('button', { name: t, exact: true }).click()
+          await expect(card.getByRole('button', { name: `✓ ${t}` })).toBeVisible()
+        }
+        await card.getByRole('button', { name: 'Close' }).click()
+      }
+      await count(page, 'Countries', 3)
+      const shot = async (n: string) => {
+        await page.waitForTimeout(400)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/main-${n}-${page.viewportSize()!.width}.png` })
+      }
+      await findCountry(page, 'Hungary')
+      await expect(card.getByText(/Been.*unable to go for now/)).toBeVisible()
+      await shot('card')
+      await card.getByRole('button', { name: 'Close' }).click()
+      await shot('all')
+      const dots = page.getByRole('group', { name: 'Show only' })
+      const unable = dots.getByRole('button', { name: 'Unable to go' })
+      await unable.click()
+      await expect(unable).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator(':text("2 countries"):visible').first()).toBeVisible()
+      await shot('unable')
+      await unable.click()
+      await expect(unable).toHaveAttribute('aria-pressed', 'false')
+
+      await page.getByRole('button', { name: 'Map', exact: true }).click()
+      await expect(page.locator('.globe-map[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByRole('button', { name: 'Satellite' })).toHaveCount(0)
+      await shot('map-near')
+      await page.getByRole('button', { name: 'Recentre' }).click()
+      await shot('map')
+      await noSidewaysScroll(page)
+      await page.emulateMedia({ colorScheme: scheme === 'dark' ? 'light' : 'dark' }) // the phone changes at sunset
+      await expect(page.locator('.globe-map[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(page.locator('.globe-map[data-ready=yes]')).toBeVisible({ timeout: 20_000 })
+      await findCountry(page, 'Austria') // flies there; the tap reads the flat map back into a country
+      await card.getByRole('button', { name: 'Close' }).click()
+      const box = (await page.locator('.globe-canvas').boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3)
+      await expect(card.getByRole('heading', { name: 'Austria' })).toBeVisible()
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    })
+
     test('satellite look loads tiles, shows the credit and is remembered', async ({ page }) => {
       const seen = await open(page)
       expect(seen.tiles).toBe(0)
@@ -246,7 +300,7 @@ for (const [name, width, height, scheme] of [
       await expect(page.getByText(/by EOX/)).toBeVisible()
       await expect.poll(() => seen.tiles).toBeGreaterThan(0)
       await page.reload()
-      await expect(page.getByRole('button', { name: 'Satellite' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: 'Plain map' })).toBeVisible()
     })
 
     test('a note gets a pin and shows on the globe', async ({ page }) => {
@@ -273,7 +327,7 @@ for (const [name, width, height, scheme] of [
       await page.getByRole('region', { name: 'Country' }).getByRole('button', { name: /Made-up noodle bar/ }).click()
       await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
       await page.getByRole('button', { name: 'Close' }).click()
-      await expect(page.getByRole('heading', { level: 1, name: 'Globe' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Globe', exact: true })).toBeVisible()
     })
   })
 }

@@ -3,6 +3,8 @@ import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type StyleSpecifi
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Note } from '../notes/types'
+import { flatWorld, fromFlat, toFlat } from './flat'
+import type { Layer } from './LayerDots'
 import { addStickers, PALETTES, type Palette } from './stickers'
 import type { LogPlace, Point } from './types'
 import { CONTINENTS, countryAt, countryView, loadWorld, type View, type World } from './world'
@@ -29,9 +31,14 @@ export interface GlobeHandle {
 
 interface Props {
   look: Look
+  /** The flat map instead of the globe. Plain look only. */
+  flat?: boolean
+  /** Light up only these countries. */
+  layer?: Layer | null
   been: string[]
   want: string[]
   next: string[]
+  unable: string[]
   places: LogPlace[]
   notes: Note[]
   /** When set, a tap drops this pin instead of opening things. */
@@ -46,55 +53,81 @@ interface Props {
 
 interface Camera {
   center: [number, number]
-  zoom: number
+  /** Zoom with the globe's latitude effect taken out, so both views can share it. */
+  level: number
 }
 
 let lastCamera: Camera | null = null
 
 // On a globe the same zoom looks bigger away from the equator; this takes that out.
 const latZoom = (lat: number) => Math.log2(Math.max(0.05, Math.cos((lat * Math.PI) / 180)))
-const levelZoom = (map: MapLibreMap) => map.getZoom() - latZoom(map.getCenter().lat)
+const isFlat = (map: MapLibreMap) => map.getProjection()?.type !== 'globe'
+const levelZoom = (map: MapLibreMap) => map.getZoom() - (isFlat(map) ? 0 : latZoom(map.getCenter().lat))
+/** Real longitude and latitude to the map's own, and the zoom that goes with a level there. */
+const spot = (flat: boolean, lng: number, lat: number, level: number) => ({
+  center: flat ? toFlat(lng, lat) : ([lng, lat] as [number, number]),
+  zoom: flat ? level : level + latZoom(lat),
+})
 
 function mapSize(map: MapLibreMap): number {
   const el = map.getContainer()
   return Math.max(200, Math.min(el.clientWidth, el.clientHeight))
 }
 
-/** The zoom where the whole globe just fits. */
-const worldLevel = (map: MapLibreMap) => Math.log2((mapSize(map) * 0.86 * Math.PI) / 512)
+/** The zoom where the whole globe just fits; for the flat map, where it fills the screen's longer side. */
+function worldLevel(map: MapLibreMap, flat = isFlat(map)): number {
+  const el = map.getContainer()
+  return Math.log2((flat ? Math.max(el.clientWidth, el.clientHeight) : mapSize(map) * 0.86 * Math.PI) / 512)
+}
 
 // `lift` moves the target up, clear of a card at the bottom.
 function flyTo(map: MapLibreMap, view: View, lift = false) {
   const fit = Math.log2(((lift ? 0.5 : 0.75) * mapSize(map) * 360) / (512 * view.span))
   const level = Math.min(13, Math.max(worldLevel(map) + 0.6, fit))
   map.flyTo({
-    center: [view.lng, view.lat],
-    zoom: level + latZoom(view.lat),
+    ...spot(isFlat(map), view.lng, view.lat, level),
     offset: [0, lift ? -map.getContainer().clientHeight * 0.2 : 0],
     duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200,
   })
 }
 
-const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string }[]) => ({
+const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string }[], flat = false) => ({
   type: 'FeatureCollection' as const,
   features: rows
     .filter((r) => r.lat !== null && r.lng !== null)
     .map((r) => ({
       type: 'Feature' as const,
-      geometry: { type: 'Point' as const, coordinates: [r.lng!, r.lat!] },
+      geometry: { type: 'Point' as const, coordinates: flat ? toFlat(r.lng!, r.lat!) : [r.lng!, r.lat!] },
       properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}`, kind: r.kind ?? '' },
     })),
 })
-const placePoints = (places: LogPlace[]) => points(places.map((p) => ({ ...p, icon: p.kind })))
-const notePoints = (notes: Note[]) => points(notes.map((n) => ({ ...n, name: n.title, icon: 'note' })))
-const pinPoint = (pin: Point | null | undefined) => points(pin ? [{ ...pin, id: 'pin', name: '', icon: '' }] : [])
+const placePoints = (places: LogPlace[], flat: boolean) => points(places.map((p) => ({ ...p, icon: p.kind })), flat)
+const notePoints = (notes: Note[], flat: boolean) =>
+  points(notes.map((n) => ({ ...n, name: n.title, icon: 'note' })), flat)
+const pinPoint = (pin: Point | null | undefined, flat: boolean) =>
+  points(pin ? [{ ...pin, id: 'pin', name: '', icon: '' }] : [], flat)
 
-function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
+/** `share` of colour a over colour b. */
+function mix(a: string, b: string, share: number): string {
+  const part = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16)
+  return `#${[1, 3, 5].map((i) => Math.round(part(a, i) * share + part(b, i) * (1 - share)).toString(16).padStart(2, '0')).join('')}`
+}
+
+function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: Layer | null): StyleSpecification {
   const satellite = look === 'satellite'
   const none = points([])
-  const state = ['string', ['feature-state', 'state'], '']
+  const flag = (name: string) => ['boolean', ['feature-state', name], false]
   const byState = (been: unknown, want: unknown, next: unknown, other: unknown) =>
-    ['match', state, 'been', been, 'want', want, 'next', next, other] as never
+    ['match', ['string', ['feature-state', 'state'], ''], 'been', been, 'want', want, 'next', next, other]
+  // With one layer picked, its countries keep their colour and the rest fade.
+  const land = satellite ? '#7d848c' : p.land
+  const shade = (key: Layer, colour: string) => (!layer || layer === key ? colour : mix(colour, land, 0.22))
+  let colours: unknown = byState(shade('been', p.been), shade('want', p.want), shade('next', p.next), land)
+  if (layer === 'next') colours = ['case', flag('again'), p.next, colours]
+  if (layer === 'unable') colours = ['case', flag('unable'), p.unable, colours]
+  const countryColours = colours as never
+  const drawn = flat ? flatWorld(world) : { shapes: world.shapes, labels: world.labels, sea: none }
+  const fadePlaces = layer && layer !== 'been' ? 0.25 : 1
   const pinLayer = (id: string, color: string) => ({
     id,
     type: 'symbol' as const,
@@ -127,24 +160,28 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         ICON_ZOOM, ['match', ['get', 'kind'], 'city', 4.5, 3.5],
       ] as never,
       'circle-color': fill,
+      'circle-opacity': fadePlaces,
+      'circle-stroke-opacity': fadePlaces,
       'circle-stroke-color': edge,
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, ICON_ZOOM, 1.5] as never,
     },
   })
   return {
     version: 8,
-    projection: { type: 'globe' },
+    projection: { type: flat ? 'mercator' : 'globe' },
     sources: {
       satellite: { type: 'raster', tiles: [SATELLITE_TILES], tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM },
       towns: { type: 'raster', tiles: [TOWN_NAME_TILES], tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM },
-      countries: { type: 'geojson', data: world.shapes, promoteId: 'code', tolerance: 0.2 },
-      labels: { type: 'geojson', data: world.labels, promoteId: 'code' },
+      countries: { type: 'geojson', data: drawn.shapes, promoteId: 'code', tolerance: 0.2 },
+      labels: { type: 'geojson', data: drawn.labels, promoteId: 'code' },
+      sea: { type: 'geojson', data: drawn.sea },
       places: { type: 'geojson', data: none },
       notes: { type: 'geojson', data: none },
       pin: { type: 'geojson', data: none },
     },
     layers: [
-      { id: 'sea', type: 'background', paint: { 'background-color': p.sea } },
+      { id: 'back', type: 'background', paint: { 'background-color': flat ? p.space : p.sea } },
+      { id: 'sea', type: 'fill', source: 'sea', paint: { 'fill-color': p.sea } },
       {
         id: 'satellite',
         type: 'raster',
@@ -157,8 +194,8 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         source: 'countries',
         paint: {
           // Over the pictures, places I haven't been are greyed and the rest tinted.
-          'fill-color': byState(p.been, p.want, p.next, satellite ? '#7d848c' : p.land),
-          'fill-opacity': satellite ? byState(0.55, 0.55, 0.6, 0.7) : 1,
+          'fill-color': countryColours,
+          'fill-opacity': satellite ? (byState(0.55, 0.55, 0.6, 0.7) as never) : 1,
           'fill-antialias': !satellite,
         },
       },
@@ -173,6 +210,17 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         },
       },
       {
+        id: 'unable',
+        type: 'line',
+        source: 'countries',
+        layout: { 'line-join': 'round' },
+        paint: {
+          'line-color': p.unable,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 1.2, 6, 3],
+          'line-opacity': ['case', flag('unable'), !layer || layer === 'unable' ? 1 : 0.3, 0] as never,
+        },
+      },
+      {
         // Tiny countries are too small to see from far out, so they get a dot.
         id: 'dots',
         type: 'circle',
@@ -181,11 +229,11 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
         filter: ['get', 'tiny'],
         paint: {
           'circle-radius': 3.5,
-          'circle-color': byState(p.been, p.want, p.next, p.land),
-          'circle-stroke-color': '#0b0f14',
+          'circle-color': countryColours,
+          'circle-stroke-color': ['case', flag('unable'), p.unable, '#0b0f14'] as never,
           'circle-stroke-width': 1.5,
-          'circle-opacity': byState(1, 1, 1, 0),
-          'circle-stroke-opacity': byState(1, 1, 1, 0),
+          'circle-opacity': ['case', flag('unable'), 1, byState(1, 1, 1, 0)] as never,
+          'circle-stroke-opacity': ['case', flag('unable'), 1, byState(1, 1, 1, 0)] as never,
         },
       },
       {
@@ -226,8 +274,8 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
           'circle-color': p.next,
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 1.5,
-          'circle-opacity': ['case', ['boolean', ['feature-state', 'again'], false], 1, 0],
-          'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'again'], false], 1, 0],
+          'circle-opacity': ['case', flag('again'), !layer || layer === 'next' ? 1 : 0, 0] as never,
+          'circle-stroke-opacity': ['case', flag('again'), !layer || layer === 'next' ? 1 : 0, 0] as never,
         },
       },
       dotLayer('note-dots', 'notes', p.surface, p.want),
@@ -256,7 +304,7 @@ function useScheme(): 'dark' | 'light' {
   return light ? 'light' : 'dark'
 }
 
-const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
+const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(function OneMap(props, ref) {
   const box = useRef<HTMLDivElement>(null)
   const latest = useRef(props)
   latest.current = props
@@ -267,8 +315,9 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
   const [problem, setProblem] = useState<string | null>(null)
   const [tilesFailed, setTilesFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const scheme = useScheme()
-  const { look, been, want, next, places, notes, pin } = props
+  const { scheme, look, flat = false, layer = null, been, want, next, unable, places, notes, pin } = props
+  const picked = useRef(layer)
+  picked.current = layer
 
   useEffect(() => {
     let active = true
@@ -289,9 +338,8 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
     try {
       map = new MapLibreMap({
         container: box.current,
-        style: makeStyle(world, PALETTES[scheme], latest.current.look),
-        center: lastCamera?.center ?? [134, -20],
-        zoom: lastCamera?.zoom ?? 0,
+        style: makeStyle(world, PALETTES[scheme], latest.current.look, flat, picked.current),
+        renderWorldCopies: !flat, // off also holds the centre near the equator, so not for the globe
         minZoom: -1,
         maxZoom: 15,
         attributionControl: false,
@@ -305,8 +353,10 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
     }
     map.touchZoomRotate.disableRotation()
     mapRef.current = map
-    if (!lastCamera) map.jumpTo({ zoom: worldLevel(map) + latZoom(-20) })
-    if (start) map.jumpTo({ center: [start.lng, start.lat], zoom: Math.max(map.getZoom(), 7) })
+    const whole = worldLevel(map, flat)
+    const [lng, lat] = lastCamera?.center ?? [134, -20]
+    map.jumpTo(spot(flat, lng, lat, Math.max(whole, lastCamera?.level ?? whole)))
+    if (start) map.jumpTo(spot(flat, start.lng, start.lat, 7))
 
     let gone = false
     // 'style.load' rather than 'load': 'load' also waits for satellite tiles, which may never come.
@@ -318,12 +368,16 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
       if ((e as { sourceId?: string }).sourceId === 'satellite') setTilesFailed(true)
     })
     map.on('moveend', () => {
-      if (!onPin) lastCamera = { center: map.getCenter().toArray(), zoom: map.getZoom() }
+      const { lng, lat } = map.getCenter()
+      const center = flat ? fromFlat(lng, lat) : ([lng, lat] as [number, number])
+      if (!onPin && center) lastCamera = { center, level: levelZoom(map) }
     })
 
     map.on('click', (e) => {
       const now = latest.current
-      const { lng, lat } = e.lngLat.wrap()
+      const at0 = flat ? fromFlat(e.lngLat.lng, e.lngLat.lat) : e.lngLat.wrap().toArray()
+      if (!at0) return // off the edge of the flat map
+      const [lng, lat] = at0
       if (now.onPin) {
         now.onPin({ lng, lat }, countryAt(world, lng, lat))
         return
@@ -359,21 +413,21 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
       mapRef.current = null
       map.remove()
     }
-  }, [world, scheme])
+  }, [world, scheme, flat])
 
   // Looks share one style: swap the paint, keep the camera.
   useEffect(() => {
     if (!ready || !world) return
     setTilesFailed(false)
-    const style = makeStyle(world, PALETTES[scheme], look)
+    const style = makeStyle(world, PALETTES[scheme], look, flat, layer)
     ready.setLayerZoomRange('names', 2.2, look === 'satellite' ? 5 : 24)
-    for (const layer of style.layers) {
-      if (layer.type === 'raster') ready.setLayoutProperty(layer.id, 'visibility', look === 'satellite' ? 'visible' : 'none')
-      else if (['countries', 'borders', 'names'].includes(layer.id)) {
-        for (const [k, v] of Object.entries(layer.paint ?? {})) ready.setPaintProperty(layer.id, k as never, v as never)
+    for (const l of style.layers) {
+      if (l.type === 'raster') ready.setLayoutProperty(l.id, 'visibility', look === 'satellite' ? 'visible' : 'none')
+      else if (['countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots'].includes(l.id)) {
+        for (const [k, v] of Object.entries(l.paint ?? {})) ready.setPaintProperty(l.id, k as never, v as never)
       }
     }
-  }, [ready, world, look, scheme])
+  }, [ready, world, look, scheme, flat, layer])
 
   useEffect(() => {
     if (!ready) return
@@ -387,18 +441,19 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
         next.filter((c) => been.includes(c)),
         { again: true },
       )
+      set(unable, { unable: true })
     }
-  }, [ready, been, want, next])
+  }, [ready, been, want, next, unable])
 
   useEffect(() => {
-    ready?.getSource<GeoJSONSource>('places')?.setData(placePoints(places))
-  }, [ready, places])
+    ready?.getSource<GeoJSONSource>('places')?.setData(placePoints(places, flat))
+  }, [ready, places, flat])
   useEffect(() => {
-    ready?.getSource<GeoJSONSource>('notes')?.setData(notePoints(notes))
-  }, [ready, notes])
+    ready?.getSource<GeoJSONSource>('notes')?.setData(notePoints(notes, flat))
+  }, [ready, notes, flat])
   useEffect(() => {
-    ready?.getSource<GeoJSONSource>('pin')?.setData(pinPoint(pin))
-  }, [ready, pin])
+    ready?.getSource<GeoJSONSource>('pin')?.setData(pinPoint(pin, flat))
+  }, [ready, pin, flat])
 
   useImperativeHandle(
     ref,
@@ -410,9 +465,10 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
       showWorld: () => {
         const map = mapRef.current
         if (!map) return
-        const { lat } = map.getCenter()
-        const flat = Math.max(-35, Math.min(35, lat))
-        map.easeTo({ center: [map.getCenter().lng, flat], zoom: worldLevel(map) + latZoom(flat), duration: 900 })
+        const { lng, lat } = map.getCenter()
+        const level = worldLevel(map)
+        if (isFlat(map)) map.easeTo({ center: [lng, 0], zoom: level, duration: 900 })
+        else map.easeTo({ ...spot(false, lng, Math.max(-35, Math.min(35, lat)), level), duration: 900 })
       },
     }),
     [world],
@@ -452,6 +508,12 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
       )}
     </div>
   )
+})
+
+// Each view and colour scheme is a map of its own: starting afresh means nothing touches a map that's gone.
+const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
+  const scheme = useScheme()
+  return <OneMap key={`${scheme}-${props.flat ? 'flat' : 'globe'}`} ref={ref} scheme={scheme} {...props} />
 })
 
 export default GlobeMap

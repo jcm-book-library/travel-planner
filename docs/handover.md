@@ -8,9 +8,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
 - **Next:** rough dates, trips and who I was with (see `docs/plan.md`). Show the owner a design to approve before any SQL. The owner is holding off the big photo sessions until this exists.
-- **Shrinking pins:** built on branch `claude/pensive-fermi-52m28l`, not merged.
-- **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). Waiting for their pick before building.
-- **Waiting on the owner:** are people named one by one, or can a group be the entry ("17 others")? The mock-up shows both together. Does "unable" mean "do not travel" advice, or anywhere they can't go? The missing country is found.
+- **Main page, flat map, unable, shrinking pins:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Run `supabase/planner/P004_unable.sql` first**; without it only the "Unable" button fails.
+- **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). The main page is built; the trip screens are not.
+- **People:** settled, a few names plus a number for the rest.
 - **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
 - **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. `supabase/planner/seed/S001_countries.sql` has been run too, and ticking a country works on the owner's iPhone (24 Dec 26). Tested on a throwaway Postgres with a two-user check.
 - **Sign-in:** email + password; sign-ups are off. GitHub variables `VITE_SUPABASE_URL` (no `/rest/v1/`) and `VITE_SUPABASE_ANON_KEY`.
@@ -26,6 +26,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - The UK is four shapes and four ticks (`GB-SCT` and so on). Places and notes still store `GB`; the pin says which part (`splitUk` in `logic.ts`). An old UK tick stays in My list as "which part?" until removed.
 - `supabase/planner/seed/S002_uk_countries.sql` has been run (24 Dec 26).
 
+- **Flat map** (`flat.ts`): the map library only draws Mercator, so points are moved to where Equal Earth puts them. Anything read back from the map goes through `fromFlat`.
+- `GlobeMap` starts a new map for each view and colour scheme; reusing one crashed when switching.
+- `changeMark` in `logic.ts` works out what a tick becomes. `next_trip` and `unable` sit beside been/want; state `none` means only a flag is set.
 - **Who's been where:** `useBeen.ts` works out been, want, next and the counts for the Globe and Insights.
 - **Adding a city:** `AddPlace.tsx` searches `cities.json` on the phone (about 46,500 places of 5,000 people or more, from GeoNames, made by `tools/build-cities.mjs`). "Search everywhere" makes one Nominatim call per tap, never while typing. No database change was needed.
 

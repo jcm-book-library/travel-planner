@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { countBeen, nextCodes, splitUk, wantedCodes } from './logic'
+import { countBeen, flaggedCodes, splitUk, wantedCodes } from './logic'
 import type { GlobeRows } from './globeApi'
 import { countryAt, loadWorld, type World } from './world'
 
@@ -31,7 +31,8 @@ export function useBeen(data: GlobeRows) {
     const pinned = data.places.map((p) => ({ country_code: codeOf(p) ?? '', years: p.years }))
     return splitUk(data.been, pinned, data.marks.some((m) => m.list_item_id === uk && m.state === 'been'))
   }, [data.been, data.places, data.items, data.marks, codeOf])
-  const next = useMemo(() => nextCodes(data.items, data.marks), [data.items, data.marks])
+  const next = useMemo(() => flaggedCodes(data.items, data.marks, 'next_trip'), [data.items, data.marks])
+  const unable = useMemo(() => flaggedCodes(data.items, data.marks, 'unable'), [data.items, data.marks])
   const want = useMemo(
     () => wantedCodes(data.items, data.marks, been).filter((c) => !next.includes(c)),
     [data.items, data.marks, been, next],
@@ -40,5 +41,5 @@ export function useBeen(data: GlobeRows) {
     () => countBeen(been, new Set(data.items.filter((i) => i.extra.un).map((i) => i.item_key))),
     [been, data.items],
   )
-  return { been, want, next, counts, codeOf }
+  return { been, want, next, unable, counts, codeOf }
 }

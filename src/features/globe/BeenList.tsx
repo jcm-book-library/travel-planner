@@ -9,9 +9,8 @@ interface Props {
   been: BeenCountry[]
   want: string[]
   next: string[]
+  unable: string[]
   places: LogPlace[]
-  /** Open straight on the country search. */
-  find?: boolean
   /** Country of a place, with the UK split when the pin tells. */
   codeOf: (p: LogPlace) => string | null
   onCountry: (code: string) => void
@@ -20,9 +19,9 @@ interface Props {
 }
 
 /** The globe as lists: countries, then places, years beside each. Also the way to tick without the map. */
-export default function BeenList({ been, want, next, places, find = false, codeOf, onCountry, onPlace, onClose }: Props) {
-  const [finding, setFinding] = useState(find)
-  const back = () => (find ? onClose() : setFinding(false))
+export default function BeenList({ been, want, next, unable, places, codeOf, onCountry, onPlace, onClose }: Props) {
+  const [finding, setFinding] = useState(false)
+  const back = () => setFinding(false)
   const byName = (a: string, b: string) => countryName(a).localeCompare(countryName(b))
   const row = (code: string, detail: string) => (
     <li key={code}>
@@ -66,7 +65,7 @@ export default function BeenList({ been, want, next, places, find = false, codeO
       )}
 
       <h2 className="group-title"><span className="swatch swatch-been" /> Countries I've been to ({been.length})</h2>
-      {!been.length && <p className="muted">None yet. Tick a country or add a place.</p>}
+      {!been.length && <p className="muted">None yet. Tap + Add to tick a country or add a place.</p>}
       <ul className="card-list">
         {[...been]
           .sort((a, b) => byName(a.country_code, b.country_code))
@@ -93,6 +92,15 @@ export default function BeenList({ been, want, next, places, find = false, codeO
             <span className="swatch swatch-want" /> Want to go ({want.length})
           </h2>
           <ul className="card-list">{[...want].sort(byName).map((c) => row(c, ''))}</ul>
+        </>
+      )}
+
+      {unable.length > 0 && (
+        <>
+          <h2 className="group-title">
+            <span className="swatch swatch-unable" /> Unable to go ({unable.length})
+          </h2>
+          <ul className="card-list">{[...unable].sort(byName).map((c) => row(c, ''))}</ul>
         </>
       )}
     </Sheet>
