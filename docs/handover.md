@@ -8,8 +8,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
 - **Next:** rough dates, trips and who I was with (see `docs/plan.md`). Show the owner a design to approve before any SQL. The owner is holding off the big photo sessions until this exists.
-- **Waiting on the owner:** are people named one by one, or can a group be the entry ("17 others")? They are also checking their country count against their own records; if it doesn't match, help find the missing one.
-- **Quick win to offer first:** pins that shrink when zoomed out (Refinement in the plan).
+- **Shrinking pins:** built on branch `claude/pensive-fermi-52m28l`, not merged.
+- **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). Waiting for their pick before building.
+- **Waiting on the owner:** are people named one by one, or can a group be the entry ("17 others")? The mock-up shows both together. Does "unable" mean "do not travel" advice, or anywhere they can't go? The missing country is found.
 - **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
 - **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. `supabase/planner/seed/S001_countries.sql` has been run too, and ticking a country works on the owner's iPhone (24 Dec 26). Tested on a throwaway Postgres with a two-user check.
 - **Sign-in:** email + password; sign-ups are off. GitHub variables `VITE_SUPABASE_URL` (no `/rest/v1/`) and `VITE_SUPABASE_ANON_KEY`.

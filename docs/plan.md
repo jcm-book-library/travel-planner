@@ -22,6 +22,8 @@ Three lists, the same way as the owner's other apps:
 
 ### Trips on the globe (Owner, not built)
 - Link the places from one trip together, in a colour of their own, and be able to show all my trips in one go.
+- **What opens when a trip is tapped (Owner):** the route first, then the people, and the memories come from seeing those.
+- **Memories take time** (Owner): often it only becomes a memory later, so it's rarely noted on the spot. (Suggested: a trip is complete without any; each memory can be added years later and says when it was.)
 - Seen on the real map: the pins already trace the routes of past trips, so a trip needs its places in order.
 
 ### Colours (Owner, built 24 Dec 26)
@@ -89,7 +91,11 @@ Place first, which links to the reason for the trip, which then brings up who I 
 
 ## Refinement
 **Globe, still to do (Owner):**
-- **Pins shrink when zoomed out,** to make room, especially once UNESCO sites are added. Restaurants, stadiums and the like only show when zoomed into the country.
+- Pins shrink to dots when zoomed out, and stadiums only show close in: **built 25 Dec 26.** Restaurants join them once they're a kind of place.
+- **Main page** (mocked 25 Dec 26, waiting for the owner's pick):
+  - A coloured dot for each layer (visited, next trip, want to go, unable, trips/routes), down the right or along the bottom above the menu. Tapping one shows its label on the right.
+  - A count of cities and towns under countries and territories.
+  - Pictures instead of words for plain / satellite and "whole globe" (maybe "recentre").
 - Once the flat map exists, the heading toggles between Globe and Map.
 
 **Others:**
