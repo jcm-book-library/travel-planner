@@ -17,6 +17,10 @@ const EOX = 'https://tiles.maps.eox.at/wmts/1.0.0'
 const SATELLITE_TILES = `${EOX}/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg`
 const TOWN_NAME_TILES = `${EOX}/overlay_bright_3857/default/g/{z}/{y}/{x}.png`
 const SATELLITE_MAX_ZOOM = 14
+/** Closer than this pins are icons with names; further out they shrink to dots. */
+const ICON_ZOOM = 5
+/** Small things that only show once zoomed into the country. */
+const CLOSE_ONLY = ['venue', 'restaurant', 'activity']
 
 export interface GlobeHandle {
   showCountry: (code: string) => void
@@ -71,14 +75,14 @@ function flyTo(map: MapLibreMap, view: View, lift = false) {
   })
 }
 
-const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string }[]) => ({
+const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string }[]) => ({
   type: 'FeatureCollection' as const,
   features: rows
     .filter((r) => r.lat !== null && r.lng !== null)
     .map((r) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [r.lng!, r.lat!] },
-      properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}` },
+      properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}`, kind: r.kind ?? '' },
     })),
 })
 const placePoints = (places: LogPlace[]) => points(places.map((p) => ({ ...p, icon: p.kind })))
@@ -95,11 +99,12 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
     id,
     type: 'symbol' as const,
     source: id,
+    minzoom: ICON_ZOOM,
     layout: {
       'icon-image': ['get', 'icon'] as never,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 0, 0.45, 5, 0.9] as never,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], ICON_ZOOM, 0.6, 7, 0.9] as never,
       'icon-allow-overlap': true,
-      'text-field': ['step', ['zoom'], '', 4, ['get', 'name']] as never,
+      'text-field': ['get', 'name'] as never,
       'text-font': ['sans-serif'],
       'text-size': 13,
       'text-anchor': 'top' as const,
@@ -107,6 +112,24 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
       'text-optional': true,
     },
     paint: { 'text-color': color, 'text-halo-color': p.halo, 'text-halo-width': 1.5 },
+  })
+  // White with a dark edge, so they show on green, on grey and on the pictures.
+  const dotLayer = (id: string, source: string, fill: string, edge: string) => ({
+    id,
+    type: 'circle' as const,
+    source,
+    maxzoom: ICON_ZOOM,
+    filter: ['!', ['in', ['get', 'kind'], ['literal', CLOSE_ONLY]]] as never,
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        0, ['match', ['get', 'kind'], 'city', 1.6, 1.1],
+        ICON_ZOOM, ['match', ['get', 'kind'], 'city', 4.5, 3.5],
+      ] as never,
+      'circle-color': fill,
+      'circle-stroke-color': edge,
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, ICON_ZOOM, 1.5] as never,
+    },
   })
   return {
     version: 8,
@@ -207,6 +230,8 @@ function makeStyle(world: World, p: Palette, look: Look): StyleSpecification {
           'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'again'], false], 1, 0],
         },
       },
+      dotLayer('note-dots', 'notes', p.surface, p.want),
+      dotLayer('place-dots', 'places', '#ffffff', '#0b1a11'),
       pinLayer('notes', p.ink),
       pinLayer('places', p.ink),
       {
@@ -314,9 +339,12 @@ const GlobeMap = forwardRef<GlobeHandle, Props>(function GlobeMap(props, ref) {
         [e.point.x - r, e.point.y - r],
         [e.point.x + r, e.point.y + r],
       ]
-      const hit = map.queryRenderedFeatures(around(14), { layers: ['places', 'notes'] })[0]
+      // Dots need a closer tap, so a country full of them can still be opened.
+      const hit =
+        map.queryRenderedFeatures(around(14), { layers: ['places', 'notes'] })[0] ??
+        map.queryRenderedFeatures(around(6), { layers: ['place-dots', 'note-dots'] })[0]
       if (hit) {
-        const open = hit.layer.id === 'places' ? now.onPlace : now.onNote
+        const open = hit.source === 'places' ? now.onPlace : now.onNote
         open?.(String(hit.properties.id))
         return
       }

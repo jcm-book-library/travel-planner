@@ -212,6 +212,33 @@ for (const [name, width, height, scheme] of [
       await expect(add.getByRole('button', { name: /Melbourne VIC/ })).toBeVisible()
     })
 
+    test('pins are dots from far out and icons close in', async ({ page }) => {
+      await open(page)
+      await findCountry(page, 'Austria')
+      const card = page.getByRole('region', { name: 'Country' })
+      const add = page.getByRole('dialog', { name: 'Add a city or place' })
+      const editor = page.getByRole('dialog', { name: 'Add a place', exact: true })
+      await card.getByRole('button', { name: '+ Add a city or place here' }).click()
+      for (const [name, kind] of [['Salzburg', 'City'], ['Graz', 'City'], ['Linz', 'Venue']]) {
+        await add.getByRole('searchbox').fill(name)
+        await add.getByRole('button', { name: `${name} Austria`, exact: true }).click()
+        await editor.getByRole('button', { name: new RegExp(kind) }).click()
+        await editor.getByRole('button', { name: 'Save' }).first().click()
+      }
+      await add.getByRole('button', { name: 'Close' }).click()
+      const width = page.viewportSize()!.width
+      const shot = async (n: string) => {
+        await page.waitForTimeout(500)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/pins-${n}-${width}.png` })
+      }
+      await shot('far')
+      const box = (await page.locator('.globe-canvas').boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.3)
+      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -120)
+      await shot('near')
+      await noSidewaysScroll(page)
+    })
+
     test('satellite look loads tiles, shows the credit and is remembered', async ({ page }) => {
       const seen = await open(page)
       expect(seen.tiles).toBe(0)
