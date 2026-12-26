@@ -13,13 +13,16 @@ interface Props {
   places: LogPlace[]
   /** Country of a place, with the UK split when the pin tells. */
   codeOf: (p: LogPlace) => string | null
+  /** World Heritage sites seen, out of how many. */
+  sites: { seen: number; total: number }
+  onSites: () => void
   onCountry: (code: string) => void
   onPlace: (id: string) => void
   onClose: () => void
 }
 
 /** The globe as lists: countries, then places, years beside each. Also the way to tick without the map. */
-export default function BeenList({ been, want, next, unable, places, codeOf, onCountry, onPlace, onClose }: Props) {
+export default function BeenList({ been, want, next, unable, places, codeOf, sites, onSites, onCountry, onPlace, onClose }: Props) {
   const [finding, setFinding] = useState(false)
   const back = () => setFinding(false)
   const byName = (a: string, b: string) => countryName(a).localeCompare(countryName(b))
@@ -54,6 +57,11 @@ export default function BeenList({ been, want, next, unable, places, codeOf, onC
       <button type="button" className="btn" onClick={() => setFinding(true)}>
         Find a country to tick
       </button>
+      {sites.total > 0 && (
+        <button type="button" className="btn" onClick={onSites}>
+          <span className="swatch swatch-unesco" /> UNESCO sites: {sites.seen} of {sites.total.toLocaleString('en-AU')}
+        </button>
+      )}
 
       {next.length > 0 && (
         <>

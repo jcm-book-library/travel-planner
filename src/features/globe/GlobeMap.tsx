@@ -2,11 +2,12 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
 import { flatWorld, fromFlat, toFlat } from './flat'
 import type { Layer } from './LayerDots'
 import { addStickers, PALETTES, type Palette } from './stickers'
-import type { LogPlace, Point } from './types'
+import type { LogPlace, Point, Site } from './types'
 import { CONTINENTS, countryAt, countryView, loadWorld, type View, type World } from './world'
 import './globe.css'
 
@@ -25,8 +26,10 @@ const ICON_ZOOM = 5
 const CLOSE_ONLY = ['venue', 'restaurant', 'activity']
 
 export interface GlobeHandle {
-  showCountry: (code: string) => void
+  /** `gentle` leaves the camera alone when it's already closer than the whole country. */
+  showCountry: (code: string, gentle?: boolean) => void
   showWorld: () => void
+  showPoint: (p: Point) => void
 }
 
 interface Props {
@@ -35,18 +38,26 @@ interface Props {
   flat?: boolean
   /** Light up only these countries. */
   layer?: Layer | null
+  /** The country being looked at: outlined, with everywhere else dimmed. */
+  focus?: string | null
   been: string[]
   want: string[]
   next: string[]
   unable: string[]
   places: LogPlace[]
   notes: Note[]
+  sites?: Site[]
+  /** Ids of the sites I've seen, and the ones I want to. */
+  seen?: ReadonlySet<string>
+  wanted?: ReadonlySet<string>
   /** When set, a tap drops this pin instead of opening things. */
   pin?: Point | null
   onPin?: (p: Point, country: string | null) => void
   onCountry?: (code: string) => void
   onPlace?: (id: string) => void
   onNote?: (id: string) => void
+  /** The sites under a tap: more than one when they're too close together to tell apart. */
+  onSites?: (ids: string[]) => void
   /** Start here instead of where the globe was last. */
   start?: Point | null
 }
@@ -81,9 +92,10 @@ function worldLevel(map: MapLibreMap, flat = isFlat(map)): number {
 }
 
 // `lift` moves the target up, clear of a card at the bottom.
-function flyTo(map: MapLibreMap, view: View, lift = false) {
+function flyTo(map: MapLibreMap, view: View, lift = false, gentle = false) {
   const fit = Math.log2(((lift ? 0.5 : 0.75) * mapSize(map) * 360) / (512 * view.span))
   const level = Math.min(13, Math.max(worldLevel(map) + 0.6, fit))
+  if (gentle && levelZoom(map) > level) return
   map.flyTo({
     ...spot(isFlat(map), view.lng, view.lat, level),
     offset: [0, lift ? -map.getContainer().clientHeight * 0.2 : 0],
@@ -91,19 +103,23 @@ function flyTo(map: MapLibreMap, view: View, lift = false) {
   })
 }
 
-const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string }[], flat = false) => ({
+const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string; codes?: string }[], flat = false) => ({
   type: 'FeatureCollection' as const,
   features: rows
     .filter((r) => r.lat !== null && r.lng !== null)
     .map((r) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: flat ? toFlat(r.lng!, r.lat!) : [r.lng!, r.lat!] },
-      properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}`, kind: r.kind ?? '' },
+      properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}`, kind: r.kind ?? '', codes: r.codes ?? '' },
     })),
 })
 const placePoints = (places: LogPlace[], flat: boolean) => points(places.map((p) => ({ ...p, icon: p.kind })), flat)
 const notePoints = (notes: Note[], flat: boolean) =>
   points(notes.map((n) => ({ ...n, name: n.title, icon: 'note' })), flat)
+const NONE: ReadonlySet<string> = new Set()
+const NO_SITES: Site[] = []
+const sitePoints = (sites: Site[], seen: ReadonlySet<string>, wanted: ReadonlySet<string>, flat: boolean) =>
+  points(sites.map((s) => ({ ...s, icon: '', codes: `|${s.extra.countries.join('|')}|`, kind: seen.has(s.id) ? 'seen' : wanted.has(s.id) ? 'wanted' : 'other' })), flat)
 const pinPoint = (pin: Point | null | undefined, flat: boolean) =>
   points(pin ? [{ ...pin, id: 'pin', name: '', icon: '' }] : [], flat)
 
@@ -113,7 +129,11 @@ function mix(a: string, b: string, share: number): string {
   return `#${[1, 3, 5].map((i) => Math.round(part(a, i) * share + part(b, i) * (1 - share)).toString(16).padStart(2, '0')).join('')}`
 }
 
-function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: Layer | null): StyleSpecification {
+/** Hidden sites are left out altogether, so they can't be tapped. */
+const siteFilter = (layer: Layer | null, sitesHere: unknown) =>
+  (layer === 'unesco' ? ['has', 'id'] : ['any', ['!=', ['get', 'kind'], 'other'], sitesHere]) as never
+
+function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: Layer | null, focus: string | null = null): StyleSpecification {
   const satellite = look === 'satellite'
   const none = points([])
   const flag = (name: string) => ['boolean', ['feature-state', name], false]
@@ -127,7 +147,17 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
   if (layer === 'unable') colours = ['case', flag('unable'), p.unable, colours]
   const countryColours = colours as never
   const drawn = flat ? flatWorld(world) : { shapes: world.shapes, labels: world.labels, sea: none }
+  // The UK is drawn as its four countries.
+  const focused = focus === 'GB' ? UK_NATIONS.map(([c]) => c) : [focus ?? '-']
+  const inFocus = ['in', ['get', 'code'], ['literal', focused]] as never
+  const sea = focus ? mix(p.sea, p.space, 0.5) : p.sea
+  const focusColour = ['case', flag('unable'), p.unable, satellite ? '#ffffff' : p.ink] as never
+  const byZoom = (far: number, close: number) => ['interpolate', ['linear'], ['zoom'], 1, far, 5, close] as never
   const fadePlaces = layer && layer !== 'been' ? 0.25 : 1
+  const siteState = (seen: unknown, wanted: unknown, other: unknown) => ['match', ['get', 'kind'], 'seen', seen, 'wanted', wanted, other]
+  // Sites I haven't been to only show when their dot is picked, or in the country being looked at.
+  const sitesHere = ['any', ...focused.map((c) => ['in', `|${c}|`, ['get', 'codes']])]
+  const siteShown = ['case', sitesHere, 1, layer === 'unesco' ? siteState(1, 1, 0.8) : layer ? 0.25 : 1] as never
   const pinLayer = (id: string, color: string) => ({
     id,
     type: 'symbol' as const,
@@ -177,11 +207,12 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
       sea: { type: 'geojson', data: drawn.sea },
       places: { type: 'geojson', data: none },
       notes: { type: 'geojson', data: none },
+      sites: { type: 'geojson', data: none },
       pin: { type: 'geojson', data: none },
     },
     layers: [
-      { id: 'back', type: 'background', paint: { 'background-color': flat ? p.space : p.sea } },
-      { id: 'sea', type: 'fill', source: 'sea', paint: { 'fill-color': p.sea } },
+      { id: 'back', type: 'background', paint: { 'background-color': flat ? p.space : sea } },
+      { id: 'sea', type: 'fill', source: 'sea', paint: { 'fill-color': sea } },
       {
         id: 'satellite',
         type: 'raster',
@@ -260,6 +291,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
           'text-color': satellite ? '#ffffff' : p.ink,
           'text-halo-color': satellite ? '#05070a' : p.halo,
           'text-halo-width': 1.3,
+          'text-opacity': focus ? (['case', inFocus, 1, 0.45] as never) : 1,
         },
       },
       {
@@ -282,6 +314,67 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
       dotLayer('place-dots', 'places', '#ffffff', '#0b1a11'),
       pinLayer('notes', p.ink),
       pinLayer('places', p.ink),
+      {
+        // World Heritage sites sit on top: filled when seen, a blue ring when wanted, an empty ring otherwise.
+        id: 'site-dots',
+        type: 'circle',
+        source: 'sites',
+        filter: siteFilter(layer, sitesHere),
+        layout: { 'circle-sort-key': siteState(3, 2, 1) as never },
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, siteState(2.2, 2, 1.1), ICON_ZOOM, siteState(6, 5.5, 4.5), 9, 9] as never,
+          'circle-color': siteState(p.unesco, p.surface, p.surface) as never,
+          'circle-opacity': siteShown,
+          'circle-stroke-opacity': siteShown,
+          'circle-stroke-color': siteState('#0b0f14', p.want, p.unesco) as never,
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, ICON_ZOOM, 2] as never,
+        },
+      },
+      {
+        id: 'site-names',
+        type: 'symbol',
+        source: 'sites',
+        minzoom: ICON_ZOOM + 1,
+        filter: siteFilter(layer, sitesHere),
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['sans-serif'],
+          'text-size': 13,
+          'text-max-width': 11,
+          'text-anchor': 'top',
+          'text-offset': [0, 0.9],
+        },
+        paint: {
+          'text-color': satellite ? '#ffffff' : p.ink,
+          'text-halo-color': satellite ? '#05070a' : p.halo,
+          'text-halo-width': 1.5,
+          'text-opacity': siteShown,
+        },
+      },
+      {
+        // Lies over everything outside the country being looked at, pins and names included.
+        id: 'veil',
+        type: 'fill',
+        source: 'countries',
+        filter: (focus ? ['!', inFocus] : ['==', ['get', 'code'], '-']) as never,
+        paint: { 'fill-color': p.space, 'fill-opacity': 0.62, 'fill-antialias': false },
+      },
+      {
+        id: 'focus-glow',
+        type: 'line',
+        source: 'countries',
+        filter: inFocus,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': focusColour, 'line-width': byZoom(4, 12), 'line-blur': byZoom(3, 10), 'line-opacity': 0.5 },
+      },
+      {
+        id: 'focus-line',
+        type: 'line',
+        source: 'countries',
+        filter: inFocus,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': focusColour, 'line-width': byZoom(1, 2.5) },
+      },
       {
         id: 'pin',
         type: 'circle',
@@ -315,7 +408,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
   const [problem, setProblem] = useState<string | null>(null)
   const [tilesFailed, setTilesFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const { scheme, look, flat = false, layer = null, been, want, next, unable, places, notes, pin } = props
+  const { scheme, look, flat = false, layer = null, focus = null, been, want, next, unable, places, notes, pin, sites = NO_SITES, seen = NONE, wanted = NONE } = props
   const picked = useRef(layer)
   picked.current = layer
 
@@ -394,6 +487,12 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
         [e.point.x + r, e.point.y + r],
       ]
       // Dots need a closer tap, so a country full of them can still be opened.
+      const close = map.getZoom() >= ICON_ZOOM
+      const sites = new Set(map.queryRenderedFeatures(around(close ? 14 : 8), { layers: ['site-dots'] }).map((f) => String(f.properties.id)))
+      if (sites.size) {
+        now.onSites?.([...sites])
+        return
+      }
       const hit =
         map.queryRenderedFeatures(around(14), { layers: ['places', 'notes'] })[0] ??
         map.queryRenderedFeatures(around(6), { layers: ['place-dots', 'note-dots'] })[0]
@@ -419,15 +518,16 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
   useEffect(() => {
     if (!ready || !world) return
     setTilesFailed(false)
-    const style = makeStyle(world, PALETTES[scheme], look, flat, layer)
+    const style = makeStyle(world, PALETTES[scheme], look, flat, layer, focus)
     ready.setLayerZoomRange('names', 2.2, look === 'satellite' ? 5 : 24)
     for (const l of style.layers) {
       if (l.type === 'raster') ready.setLayoutProperty(l.id, 'visibility', look === 'satellite' ? 'visible' : 'none')
-      else if (['countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots'].includes(l.id)) {
+      else if (['back', 'sea', 'veil', 'focus-glow', 'focus-line', 'countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots', 'site-dots', 'site-names'].includes(l.id)) {
+        if (/^(site|focus|veil)/.test(l.id) && 'filter' in l) ready.setFilter(l.id, l.filter)
         for (const [k, v] of Object.entries(l.paint ?? {})) ready.setPaintProperty(l.id, k as never, v as never)
       }
     }
-  }, [ready, world, look, scheme, flat, layer])
+  }, [ready, world, look, scheme, flat, layer, focus])
 
   useEffect(() => {
     if (!ready) return
@@ -452,15 +552,21 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
     ready?.getSource<GeoJSONSource>('notes')?.setData(notePoints(notes, flat))
   }, [ready, notes, flat])
   useEffect(() => {
+    ready?.getSource<GeoJSONSource>('sites')?.setData(sitePoints(sites, seen, wanted, flat))
+  }, [ready, sites, seen, wanted, flat])
+  useEffect(() => {
     ready?.getSource<GeoJSONSource>('pin')?.setData(pinPoint(pin, flat))
   }, [ready, pin, flat])
 
   useImperativeHandle(
     ref,
     () => ({
-      showCountry: (code) => {
+      showCountry: (code, gentle) => {
         const view = world && countryView(world, code)
-        if (view && mapRef.current) flyTo(mapRef.current, view, true)
+        if (view && mapRef.current) flyTo(mapRef.current, view, true, gentle)
+      },
+      showPoint: (p) => {
+        if (mapRef.current) flyTo(mapRef.current, { ...p, span: 4 }, true)
       },
       showWorld: () => {
         const map = mapRef.current

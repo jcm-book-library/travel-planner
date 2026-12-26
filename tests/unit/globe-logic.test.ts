@@ -1,3 +1,4 @@
+import sitesSql from '../../supabase/planner/seed/S003_unesco.sql?raw'
 import type { Topology } from 'topojson-specification'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import worldText from '../../src/features/globe/world.topo.json?raw'
@@ -6,9 +7,9 @@ import citiesText from '../../src/features/globe/cities.json?raw'
 import { readCities, searchCities } from '../../src/features/globe/cities'
 import { readHits, readReply, reverseLookup, searchEverywhere } from '../../src/lib/geocode'
 import { fromFlat, toFlat } from '../../src/features/globe/flat'
-import { changeMark, countBeen, countriesFrom, flaggedCodes, parseYears, pinnedNotes, splitUk, wantedCodes } from '../../src/features/globe/logic'
+import { changeMark, countBeen, countriesFrom, flaggedCodes, parseYears, pinnedNotes, sitesByCountry, splitUk, wantedCodes } from '../../src/features/globe/logic'
 import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
-import type { CountryItem, LogPlace, Mark } from '../../src/features/globe/types'
+import type { CountryItem, LogPlace, Mark, Site } from '../../src/features/globe/types'
 import type { Note } from '../../src/features/notes/types'
 
 const items: CountryItem[] = ['AT', 'LI', 'GL'].map((c) => ({ id: `id-${c}`, item_key: c, extra: { un: c !== 'GL' } }))
@@ -167,5 +168,24 @@ describe('pin look-up', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
     expect(await reverseLookup(1, 2)).toBeNull()
     expect(await searchEverywhere('x', null)).toBeNull()
+  })
+})
+
+describe('UNESCO sites', () => {
+  const site = (id: string, ...countries: string[]): Site => ({
+    id, item_key: id, name: id, lat: 0, lng: 0, extra: { countries, inscribed: 2000, category: 'cultural' },
+  })
+  it('puts a site that crosses a border under both countries', () => {
+    const by = sitesByCountry([site('a', 'AT', 'HU'), site('b', 'AT')], new Set(['a']))
+    expect(by.get('AT')).toMatchObject({ seen: 1 })
+    expect(by.get('AT')!.sites).toHaveLength(2)
+    expect(by.get('HU')).toMatchObject({ seen: 1 })
+    expect(by.get('FR')).toBeUndefined()
+  })
+  it('the list only uses countries the app can tick', () => {
+    const extras = [...sitesSql.matchAll(/'(\{"countries".*?\})'/g)].map((m) => JSON.parse(m[1]) as Site['extra'])
+    expect(extras.length).toBeGreaterThan(1200)
+    const known = new Set([...COUNTRIES, ...UK_NATIONS].map(([c]) => c))
+    expect(extras.flatMap((e) => e.countries).filter((c) => !known.has(c) || c === 'GB')).toEqual([])
   })
 })

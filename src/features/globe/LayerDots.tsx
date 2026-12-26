@@ -1,25 +1,29 @@
-export type Layer = 'been' | 'next' | 'want' | 'unable'
+export type Layer = 'been' | 'next' | 'want' | 'unable' | 'unesco'
 
 export const LAYERS: [Layer, string][] = [
   ['been', 'Visited'],
   ['next', 'Next trip'],
   ['want', 'Want to go'],
   ['unable', 'Unable to go'],
+  ['unesco', 'UNESCO sites'],
 ]
 
 interface Props {
   layer: Layer | null
   counts: Record<Layer, number>
+  /** How many UNESCO sites there are; 0 leaves their dot out. */
+  sites: number
   onChange: (l: Layer | null) => void
 }
 
 /** One dot per colour: tap to light up just those countries, tap again for everything. */
-export default function LayerDots({ layer, counts, onChange }: Props) {
-  const total = (l: Layer) => `${counts[l]} ${counts[l] === 1 ? 'country' : 'countries'}`
+export default function LayerDots({ layer, counts, sites, onChange }: Props) {
+  const total = (l: Layer) =>
+    l === 'unesco' ? `${counts[l]} of ${sites.toLocaleString('en-AU')}` : `${counts[l]} ${counts[l] === 1 ? 'country' : 'countries'}`
   return (
     <div className="layer-row">
       <div className="layer-dots" role="group" aria-label="Show only">
-        {LAYERS.map(([key, name]) => (
+        {LAYERS.filter(([key]) => key !== 'unesco' || sites > 0).map(([key, name]) => (
           <button key={key} type="button" aria-label={name} aria-pressed={layer === key} onClick={() => onChange(layer === key ? null : key)}>
             <span className="layer-dot">
               <span className={`swatch swatch-${key}`} />

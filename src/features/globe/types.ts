@@ -32,6 +32,16 @@ export interface CountryItem {
   extra: { un?: boolean; continent?: string; part_of?: string }
 }
 
+/** A UNESCO World Heritage site (table `list_items`). */
+export interface Site {
+  id: string
+  item_key: string // UNESCO's own number
+  name: string
+  lat: number
+  lng: number
+  extra: { countries: string[]; inscribed: number; category: 'cultural' | 'natural' | 'mixed'; danger?: boolean }
+}
+
 /** My tick on a list item (table `marks`). */
 export interface Mark {
   id: string

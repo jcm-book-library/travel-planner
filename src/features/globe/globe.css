@@ -40,7 +40,7 @@
 
 .globe-credit {
   position: absolute;
-  top: calc(max(12px, env(safe-area-inset-top)) + 124px);
+  top: calc(max(12px, var(--safe-top)) + 148px);
   left: max(16px, env(safe-area-inset-left));
   right: 76px;
   margin: 0;
@@ -58,7 +58,7 @@
   top: 0;
   left: 0;
   right: 0;
-  padding: max(12px, env(safe-area-inset-top)) 16px 28px max(16px, env(safe-area-inset-left));
+  padding: max(12px, var(--safe-top)) 16px 28px max(16px, env(safe-area-inset-left));
   background: linear-gradient(var(--space) 78%, transparent);
   pointer-events: none;
   text-shadow: 0 0 4px var(--space);
@@ -198,7 +198,7 @@
 }
 
 .pin-picker .globe-credit {
-  top: max(12px, env(safe-area-inset-top));
+  top: max(12px, var(--safe-top));
 }
 
 .add-hint {
@@ -237,6 +237,36 @@
 
 .swatch-unable {
   background: var(--unable);
+}
+
+.swatch-unesco {
+  background: var(--unesco);
+}
+
+.site-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-list li > button {
+  border-bottom: 0;
+}
+
+.site-list .site-tick {
+  flex: none;
+  width: 84px;
+  min-height: 44px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.site-tick[aria-pressed='true'],
+.tick-site[aria-pressed='true'] {
+  background: var(--unesco);
+  color: var(--on-fill);
 }
 
 .view-switch {
@@ -283,7 +313,7 @@
 
 .globe-tools {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(12px, var(--safe-top));
   right: max(12px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
-import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange } from './types'
+import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange, Site } from './types'
 
 export const UN_MEMBERS = 193
 const FIRST_YEAR = 1900
@@ -73,6 +73,26 @@ export function countBeen(been: BeenCountry[], unCodes: ReadonlySet<string>) {
 export function flaggedCodes(items: CountryItem[], marks: Mark[], flag: 'next_trip' | 'unable'): string[] {
   const code = new Map(items.map((i) => [i.id, i.item_key]))
   return marks.filter((m) => m[flag]).flatMap((m) => code.get(m.list_item_id) ?? [])
+}
+
+export interface CountrySites {
+  code: string
+  seen: number
+  sites: Site[]
+}
+
+/** The sites under each country. One that crosses a border is under every country it's in. */
+export function sitesByCountry(sites: Site[], seen: ReadonlySet<string>): Map<string, CountrySites> {
+  const out = new Map<string, CountrySites>()
+  for (const s of sites) {
+    for (const code of s.extra.countries) {
+      const c = out.get(code) ?? { code, seen: 0, sites: [] }
+      c.sites.push(s)
+      if (seen.has(s.id)) c.seen++
+      out.set(code, c)
+    }
+  }
+  return out
 }
 
 /** What the mark becomes after a change, or null when nothing is left to keep. */

@@ -216,7 +216,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: max(8px, env(safe-area-inset-top)) 0 8px;
+  padding: max(8px, var(--safe-top)) 0 8px;
   margin-bottom: 8px;
   background: var(--space);
 }

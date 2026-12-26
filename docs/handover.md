@@ -7,11 +7,14 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
-- **Next:** rough dates, trips and who I was with (see `docs/plan.md`). Show the owner a design to approve before any SQL. The owner is holding off the big photo sessions until this exists.
-- **Main page, flat map, unable, shrinking pins:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Run `supabase/planner/P004_unable.sql` first**; without it only the "Unable" button fails.
+- **Next:** build `docs/trips.md` in its order: visits first. The owner is holding off the big photo sessions until trips exist.
+- **Main page, flat map, unable, shrinking pins:** merged 25 Dec 26, `P004_unable.sql` has been run, and the owner is happy with it on the iPhone.
+- **Focus on a tapped country:** same branch. `focus` on `GlobeMap` draws the outline and a veil over every other country.
+- **UNESCO sites:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Needs `supabase/planner/seed/S003_unesco.sql`**; without it nothing about UNESCO shows and the rest works.
+- **Trips design:** `docs/trips.md`, seen and approved by the owner (26 Dec 26). The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
 - **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). The main page is built; the trip screens are not.
 - **People:** settled, a few names plus a number for the rest.
-- **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
+- **On hold:** the other lists (capitals, sports) and stats, until the direction discussion (`docs/plan.md`).
 - **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. `supabase/planner/seed/S001_countries.sql` has been run too, and ticking a country works on the owner's iPhone (24 Dec 26). Tested on a throwaway Postgres with a two-user check.
 - **Sign-in:** email + password; sign-ups are off. GitHub variables `VITE_SUPABASE_URL` (no `/rest/v1/`) and `VITE_SUPABASE_ANON_KEY`.
 
@@ -29,6 +32,8 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Flat map** (`flat.ts`): the map library only draws Mercator, so points are moved to where Equal Earth puts them. Anything read back from the map goes through `fromFlat`.
 - `GlobeMap` starts a new map for each view and colour scheme; reusing one crashed when switching.
 - `changeMark` in `logic.ts` works out what a tick becomes. `next_trip` and `unable` sit beside been/want; state `none` means only a flag is set.
+- **UNESCO sites:** `useSites.ts` loads the list once (two pages, as Supabase gives 1,000 rows at most). Ticks are `marks`, like countries, and don't tick the country. `extra.countries` says which countries a site is listed under. To refresh the list each year (new sites are added around July), follow the steps at the top of `tools/build-unesco.mjs` and have the owner run the new SQL.
+- **iPhone status bar:** iOS blurs what sits just below it, so page tops use `--safe-top` (`tokens.css`), not the safe area itself.
 - **Who's been where:** `useBeen.ts` works out been, want, next and the counts for the Globe and Insights.
 - **Adding a city:** `AddPlace.tsx` searches `cities.json` on the phone (about 46,500 places of 5,000 people or more, from GeoNames, made by `tools/build-cities.mjs`). "Search everywhere" makes one Nominatim call per tap, never while typing. No database change was needed.
 

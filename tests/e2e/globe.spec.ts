@@ -293,6 +293,114 @@ for (const [name, width, height, scheme] of [
       await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveAttribute('aria-pressed', 'true')
     })
 
+    test('tapping a country zooms to it and focuses on it', async ({ page }) => {
+      test.slow()
+      await open(page)
+      const card = page.getByRole('region', { name: 'Country' })
+      const canvas = page.locator('.globe-canvas')
+      const look = async (n: string) => {
+        await page.waitForTimeout(700)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/focus-${n}-${page.viewportSize()!.width}.png` })
+        return canvas.screenshot()
+      }
+      await findCountry(page, 'Austria')
+      await card.getByRole('button', { name: 'Been', exact: true }).click()
+      await look('open')
+      await card.getByRole('button', { name: 'Close' }).click()
+      const before = await look('closed')
+      const box = (await canvas.boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3) // where it was flown to
+      await expect(card.getByRole('heading', { name: 'Austria' })).toBeVisible()
+      await card.getByRole('button', { name: 'Close' }).click()
+      expect((await look('closed-again')).equals(before)).toBe(true) // the focus goes when the card does
+      await page.getByRole('button', { name: 'Satellite' }).click()
+      await findCountry(page, 'Hungary')
+      await card.getByRole('button', { name: 'Unable' }).click()
+      await look('satellite')
+      await noSidewaysScroll(page)
+    })
+
+    test('go down a country and tick its UNESCO sites', async ({ page }) => {
+      test.slow()
+      await open(page)
+      const shot = async (n: string) => {
+        await page.waitForTimeout(400)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/unesco-${n}-${page.viewportSize()!.width}.png` })
+      }
+      const card = page.getByRole('region', { name: 'Country' })
+      await findCountry(page, 'Austria')
+      await card.getByRole('button', { name: 'Been', exact: true }).click()
+      await card.getByRole('button', { name: /UNESCO sites 0 of 4/ }).click()
+      const list = page.getByRole('dialog', { name: 'UNESCO sites in Austria' })
+      for (const name of ['Palace and Gardens of Schönbrunn', 'Fertö / Neusiedlersee Cultural Landscape']) {
+        await list.getByRole('button', { name: `Been to ${name}` }).click()
+        await expect(list.getByRole('button', { name: `Been to ${name}` })).toHaveAttribute('aria-pressed', 'true')
+      }
+      await shot('list')
+      await noSidewaysScroll(page)
+      await list.getByRole('button', { name: 'All countries' }).click()
+      const all = page.getByRole('dialog', { name: 'UNESCO sites', exact: true })
+      await expect(all.getByRole('button', { name: /Austria 2 of 4/ })).toBeVisible()
+      await expect(all.getByRole('button', { name: /Hungary 1 of 1/ })).toBeVisible() // it crosses the border
+      await all.getByRole('button', { name: /Austria/ }).click()
+      await list.getByRole('button', { name: 'Hallstatt-Dachstein / Salzkammergut Cultural Landscape', exact: true }).click()
+      const site = page.getByRole('region', { name: 'UNESCO site' })
+      await site.getByRole('button', { name: 'Want to go' }).click()
+      await expect(site.getByRole('button', { name: '✓ Want to go' })).toBeVisible()
+      await shot('card')
+      await site.getByRole('button', { name: 'Back' }).click()
+      await card.getByRole('button', { name: 'Close' }).click()
+      await count(page, 'UNESCO sites', 2)
+      await count(page, 'Countries', 1) // a ticked site doesn't tick its country
+
+      // The site just looked at sits a little above the middle; tapping its dot opens it again.
+      const box = (await page.locator('.globe-canvas').boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3)
+      await expect(site.getByRole('heading', { name: /Hallstatt/ })).toBeVisible()
+      await site.getByRole('button', { name: 'Close' }).click()
+
+      const dot = page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: 'UNESCO sites' })
+      await dot.click()
+      await expect(dot).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator(':text("2 of 6"):visible').first()).toBeVisible()
+      await shot('dots')
+      await noSidewaysScroll(page)
+    })
+
+    test('a country in focus shows its sites, and a crowded spot opens as a list', async ({ page }) => {
+      test.slow()
+      await open(page)
+      const card = page.getByRole('region', { name: 'Country' })
+      const site = page.getByRole('region', { name: 'UNESCO site', exact: true })
+      const here = page.getByRole('region', { name: 'UNESCO sites here' })
+      await findCountry(page, 'Austria')
+      await page.waitForTimeout(700)
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/rings-${width}.png` })
+      // Vienna's two are on top of each other this far out; try along the east of the country until they're hit.
+      const box = (await page.locator('.globe-canvas').boundingBox())!
+      const span = Math.min(box.width, box.height)
+      search: for (let x = 0.1; x < 0.3; x += 0.02) {
+        for (let y = 0; y < 0.16; y += 0.03) {
+          await page.mouse.click(box.x + box.width / 2 + x * span, box.y + box.height * 0.3 - y * span)
+          await page.waitForTimeout(60)
+          if (await here.isVisible()) break search
+          if (await site.isVisible()) await site.getByRole('button', { name: 'Back' }).click()
+          if (!(await card.getByRole('heading', { name: 'Austria' }).isVisible())) {
+            await card.getByRole('button', { name: 'Close' }).click()
+            await findCountry(page, 'Austria')
+            await page.waitForTimeout(300)
+          }
+        }
+      }
+      await expect(here.getByRole('heading', { name: '2 UNESCO sites here' })).toBeVisible()
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/rings-list-${width}.png` })
+      await here.getByRole('button', { name: 'Historic Centre of Vienna' }).click()
+      await expect(site.getByRole('heading', { name: 'Historic Centre of Vienna' })).toBeVisible()
+      await site.getByRole('button', { name: 'Back' }).click()
+      await expect(card.getByRole('heading', { name: 'Austria' })).toBeVisible()
+      await noSidewaysScroll(page)
+    })
+
     test('satellite look loads tiles, shows the credit and is remembered', async ({ page }) => {
       const seen = await open(page)
       expect(seen.tiles).toBe(0)

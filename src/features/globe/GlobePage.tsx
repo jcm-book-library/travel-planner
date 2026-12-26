@@ -10,12 +10,16 @@ import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
 import LayerDots, { type Layer } from './LayerDots'
 import LookButton from './LookButton'
-import { pinnedNotes } from './logic'
+import { changeMark, pinnedNotes } from './logic'
 import PinPicker from './PinPicker'
 import PlaceEditor from './PlaceEditor'
-import type { LogPlace, Pin } from './types'
+import SiteCard from './SiteCard'
+import SiteList from './SiteList'
+import SitesHere from './SitesHere'
+import type { LogPlace, Pin, Site } from './types'
 import { useBeen } from './useBeen'
 import { useGlobeData } from './useGlobeData'
+import { useSites } from './useSites'
 
 const LOOK_KEY = 'tp_globe_look'
 const VIEW_KEY = 'tp_globe_view'
@@ -56,6 +60,10 @@ type Open =
   | { what: 'add'; country: string | null; added?: string }
   | { what: 'pin' }
   | { what: 'list' }
+  | { what: 'sites'; country: string | null }
+  // `country` is the one in focus, to go back to.
+  | { what: 'site'; id: string; country: string | null }
+  | { what: 'spot'; ids: string[]; country: string | null }
   | null
 
 export default function GlobePage() {
@@ -73,6 +81,10 @@ export default function GlobePage() {
   const towns = data.places.filter((p) => p.kind === 'city' || p.kind === 'town').length
   const notes = useMemo(() => pinnedNotes(data.notes), [data.notes])
 
+  const { sites, seen, wanted, byCountry, markOf } = useSites(data.marks)
+  const site = open?.what === 'site' ? sites.find((s) => s.id === open.id) : undefined
+  const markSite = (s: Site, state: 'been' | 'want' | 'none') => setMark(s.id, markOf(s.id), changeMark(markOf(s.id), { state }))
+
   const close = () => setOpen(null)
   // After saving a new place, go straight back to the search for the next one.
   const addCountry = useRef<string | null>(null)
@@ -86,9 +98,9 @@ export default function GlobePage() {
     const place = data.places.find((p) => p.id === id)
     if (place) setOpen({ what: 'place', place, isNew: false })
   }
-  const showCountry = (c: string) => {
+  const showCountry = (c: string, gentle = false) => {
     setOpen({ what: 'country', code: c })
-    globe.current?.showCountry(c)
+    globe.current?.showCountry(c, gentle)
   }
   function chooseLook(next: Look) {
     setLook(next)
@@ -97,6 +109,15 @@ export default function GlobePage() {
   function chooseView(map: boolean) {
     setFlat(map)
     remember(VIEW_KEY, map ? 'map' : 'globe')
+  }
+
+  const focus = open?.what === 'country' ? open.code : open?.what === 'site' || open?.what === 'spot' || open?.what === 'sites' ? open.country : null
+  const backToCountry = () => setOpen(focus ? { what: 'country', code: focus } : null)
+  function tapSites(ids: string[]) {
+    // Stay on the country being looked at, unless the tap was on a site somewhere else.
+    const here = sites.filter((s) => ids.includes(s.id))
+    const country = focus && here.some((s) => s.extra.countries.includes(focus) || (focus === 'GB' && s.extra.countries.some((c) => c.startsWith('GB-')))) ? focus : null
+    setOpen(ids.length === 1 ? { what: 'site', id: ids[0], country } : { what: 'spot', ids, country })
   }
 
   const offlineReason = online ? null : "You're offline. Changes need a connection."
@@ -112,13 +133,18 @@ export default function GlobePage() {
         look={flat ? 'plain' : look}
         flat={flat}
         layer={layer}
+        focus={focus}
         been={been}
         want={want}
         next={next}
         unable={unable}
         places={data.places}
         notes={notes}
-        onCountry={(c) => setOpen({ what: 'country', code: c })}
+        sites={sites}
+        seen={seen}
+        wanted={wanted}
+        onSites={tapSites}
+        onCountry={(c) => showCountry(c, true)}
         onPlace={openPlace}
         onNote={openNote}
       />
@@ -140,6 +166,12 @@ export default function GlobePage() {
             <dd>{counts.territories}</dd>
             <dt>Cities &amp; towns</dt>
             <dd>{towns}</dd>
+            {sites.length > 0 && (
+              <>
+                <dt>UNESCO sites</dt>
+                <dd>{seen.size}</dd>
+              </>
+            )}
           </dl>
         )}
         {listMissing && <p role="status">Country ticks need one more database step (S001_countries.sql).</p>}
@@ -165,7 +197,26 @@ export default function GlobePage() {
       </div>
 
       <div className="globe-controls">
-        {code ? (
+        {site ? (
+          <SiteCard
+            key={site.id}
+            site={site}
+            mark={markOf(site.id)}
+            lockedReason={offlineReason}
+            onMark={(state) => markSite(site, state)}
+            onCountry={(c) => setOpen({ what: 'sites', country: c })}
+            back={focus !== null}
+            onClose={backToCountry}
+          />
+        ) : open?.what === 'spot' ? (
+          <SitesHere
+            sites={sites.filter((s) => open.ids.includes(s.id))}
+            seen={seen}
+            back={focus !== null}
+            onSite={(s) => setOpen({ what: 'site', id: s.id, country: focus })}
+            onClose={backToCountry}
+          />
+        ) : code ? (
           <CountryCard
             key={`${code}-${mark?.id ?? ''}-${mark?.years.join() ?? ''}`}
             code={code}
@@ -175,6 +226,8 @@ export default function GlobePage() {
             notes={data.notes.filter((n) => codeOf(n) === code && n.status !== 'done' && n.status !== 'dropped')}
             lockedReason={offlineReason ?? (item ? null : loaded ? "Ticks aren't set up for this one yet." : 'Loading…')}
             onMark={(next) => (item ? setMark(item.id, mark, next) : Promise.resolve())}
+            sites={byCountry.get(code)}
+            onSites={() => setOpen({ what: 'sites', country: code })}
             onCountry={showCountry}
             onAdd={() => startAdding(code)}
             onPlace={openPlace}
@@ -185,7 +238,8 @@ export default function GlobePage() {
           <>
             <LayerDots
               layer={layer}
-              counts={{ been: counts.countries + counts.territories, next: next.length, want: want.length, unable: unable.length }}
+              counts={{ been: counts.countries + counts.territories, next: next.length, want: want.length, unable: unable.length, unesco: seen.size }}
+              sites={sites.length}
               onChange={setLayer}
             />
             <div className="globe-row">
@@ -233,6 +287,24 @@ export default function GlobePage() {
           }}
         />
       )}
+      {open?.what === 'sites' && (
+        <SiteList
+          key={open.country ?? 'all'}
+          country={open.country}
+          byCountry={byCountry}
+          been={been}
+          seen={seen}
+          total={sites.length}
+          lockedReason={offlineReason}
+          onCountry={(c) => setOpen({ what: 'sites', country: c })}
+          onTick={(s) => markSite(s, seen.has(s.id) ? 'none' : 'been')}
+          onSite={(s) => {
+            setOpen({ what: 'site', id: s.id, country: open.country })
+            globe.current?.showPoint(s)
+          }}
+          onClose={close}
+        />
+      )}
       {open?.what === 'list' && (
         <BeenList
           been={beenRows}
@@ -241,6 +313,8 @@ export default function GlobePage() {
           unable={unable}
           places={data.places}
           codeOf={codeOf}
+          sites={{ seen: seen.size, total: sites.length }}
+          onSites={() => setOpen({ what: 'sites', country: null })}
           onCountry={showCountry}
           onPlace={openPlace}
           onClose={close}

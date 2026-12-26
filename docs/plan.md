@@ -22,6 +22,8 @@ Three lists, the same way as the owner's other apps:
 
 ### Trips on the globe (Owner, not built)
 - Link the places from one trip together, in a colour of their own, and be able to show all my trips in one go.
+- **The design is in `docs/trips.md`,** approved 26 Dec 26.
+- **Repeat visits (Owner, 26 Dec 26):** a place shows the latest visit, with "previous visits" underneath for all the others over the years.
 - **People (Owner, 25 Dec 26):** a few main people by name, plus a number for the rest ("and 11 others"). Many from group trips aren't in touch any more.
 - **What opens when a trip is tapped (Owner):** the route first, then the people, and the memories come from seeing those.
 - **Memories take time** (Owner): often it only becomes a memory later, so it's rarely noted on the spot. (Suggested: a trip is complete without any; each memory can be added years later and says when it was.)
@@ -32,6 +34,15 @@ Three lists, the same way as the owner's other apps:
 - Been and going back: stays green with a purple dot (Suggested).
 - **Red** unable to go: a red border, so it can sit on somewhere already visited. It fills red when its dot is picked. Marked by hand.
 - Next trip is ticked by hand for now; later it could come from a planned trip.
+
+### Tapping a country (Owner, built 26 Dec 26)
+- It zooms to the country, outlines it and dims everything else, with the same card below. Closing the card brings the rest back.
+- Its UNESCO sites all show as rings while it's in focus. Where several are on top of each other, a tap lists them (Owner).
+
+### UNESCO sites (Owner, built 26 Dec 26)
+- They rank above restaurants, stadiums and other sights: they're what the owner goes out of their way to see when planning a trip.
+- The whole list is on the map behind its own pink dot, to go through a country at a time. Seen ones always show.
+- (Suggested, for trips: when planning one, show the UNESCO sites along the route that haven't been seen yet.)
 
 ### Memories (Owner)
 - What gets logged: **countries**, **towns and cities**, **restaurants**, **sites** (UNESCO, stadiums and so on).
