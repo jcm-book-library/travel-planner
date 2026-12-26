@@ -8,7 +8,8 @@ import BeenList from './BeenList'
 import type { Found } from './cities'
 import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
-import LookSwitch from './LookSwitch'
+import LayerDots, { type Layer } from './LayerDots'
+import LookButton from './LookButton'
 import { pinnedNotes } from './logic'
 import PinPicker from './PinPicker'
 import PlaceEditor from './PlaceEditor'
@@ -17,12 +18,21 @@ import { useBeen } from './useBeen'
 import { useGlobeData } from './useGlobeData'
 
 const LOOK_KEY = 'tp_globe_look'
+const VIEW_KEY = 'tp_globe_view'
 
-function savedLook(): Look {
+// Private browsing can refuse storage: the choice just isn't remembered.
+function recall(key: string): string | null {
   try {
-    return localStorage.getItem(LOOK_KEY) === 'satellite' ? 'satellite' : 'plain'
+    return localStorage.getItem(key)
   } catch {
-    return 'plain'
+    return null
+  }
+}
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Fine without it.
   }
 }
 
@@ -45,7 +55,7 @@ type Open =
   | { what: 'place'; place: LogPlace; isNew: boolean }
   | { what: 'add'; country: string | null; added?: string }
   | { what: 'pin' }
-  | { what: 'list'; find: boolean }
+  | { what: 'list' }
   | null
 
 export default function GlobePage() {
@@ -53,11 +63,14 @@ export default function GlobePage() {
   const online = useOnline()
   const navigate = useNavigate()
   const globe = useRef<GlobeHandle>(null)
-  const [look, setLook] = useState<Look>(savedLook)
+  const [look, setLook] = useState<Look>(() => (recall(LOOK_KEY) === 'satellite' ? 'satellite' : 'plain'))
+  const [flat, setFlat] = useState(() => recall(VIEW_KEY) === 'map')
+  const [layer, setLayer] = useState<Layer | null>(null)
   const [open, setOpen] = useState<Open>(null)
 
-  const { been: beenRows, want, next, counts, codeOf } = useBeen(data)
+  const { been: beenRows, want, next, unable, counts, codeOf } = useBeen(data)
   const been = useMemo(() => beenRows.map((b) => b.country_code), [beenRows])
+  const towns = data.places.filter((p) => p.kind === 'city' || p.kind === 'town').length
   const notes = useMemo(() => pinnedNotes(data.notes), [data.notes])
 
   const close = () => setOpen(null)
@@ -79,11 +92,11 @@ export default function GlobePage() {
   }
   function chooseLook(next: Look) {
     setLook(next)
-    try {
-      localStorage.setItem(LOOK_KEY, next)
-    } catch {
-      // Private browsing: the choice just isn't remembered.
-    }
+    remember(LOOK_KEY, next)
+  }
+  function chooseView(map: boolean) {
+    setFlat(map)
+    remember(VIEW_KEY, map ? 'map' : 'globe')
   }
 
   const offlineReason = online ? null : "You're offline. Changes need a connection."
@@ -93,13 +106,16 @@ export default function GlobePage() {
   const mark = item && data.marks.find((m) => m.list_item_id === item.id)
 
   return (
-    <section className="page globe-page">
+    <section className={flat ? 'page globe-page is-flat' : 'page globe-page'}>
       <GlobeMap
         ref={globe}
-        look={look}
+        look={flat ? 'plain' : look}
+        flat={flat}
+        layer={layer}
         been={been}
         want={want}
         next={next}
+        unable={unable}
         places={data.places}
         notes={notes}
         onCountry={(c) => setOpen({ what: 'country', code: c })}
@@ -108,12 +124,23 @@ export default function GlobePage() {
       />
 
       <div className="globe-top">
-        <h1>Globe</h1>
+        <h1 className="view-switch">
+          <button type="button" aria-pressed={!flat} onClick={() => chooseView(false)}>
+            Globe
+          </button>
+          <button type="button" aria-pressed={flat} onClick={() => chooseView(true)}>
+            Map
+          </button>
+        </h1>
         {loaded && !listMissing && (
-          <div role="status">
-            <p>Countries - {counts.countries}</p>
-            <p>Territories - {counts.territories}</p>
-          </div>
+          <dl className="globe-counts">
+            <dt>Countries</dt>
+            <dd>{counts.countries}</dd>
+            <dt>Territories</dt>
+            <dd>{counts.territories}</dd>
+            <dt>Cities &amp; towns</dt>
+            <dd>{towns}</dd>
+          </dl>
         )}
         {listMissing && <p role="status">Country ticks need one more database step (S001_countries.sql).</p>}
         {loadFailed && (
@@ -124,6 +151,17 @@ export default function GlobePage() {
             </button>
           </p>
         )}
+      </div>
+
+      <div className="globe-tools">
+        {!flat && <LookButton look={look} onChange={chooseLook} />}
+        <button type="button" className="round-btn" aria-label="Recentre" title="Recentre" onClick={() => globe.current?.showWorld()}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          </svg>
+        </button>
       </div>
 
       <div className="globe-controls">
@@ -145,20 +183,16 @@ export default function GlobePage() {
           />
         ) : (
           <>
+            <LayerDots
+              layer={layer}
+              counts={{ been: counts.countries + counts.territories, next: next.length, want: want.length, unable: unable.length }}
+              onChange={setLayer}
+            />
             <div className="globe-row">
-              <LookSwitch look={look} onChange={chooseLook} />
-              <button type="button" className="chip" onClick={() => globe.current?.showWorld()}>
-                Whole globe
+              <button type="button" className="btn btn-primary" onClick={() => startAdding(null)}>
+                + Add
               </button>
-            </div>
-            <div className="globe-row">
-              <button type="button" className="btn btn-primary" onClick={() => setOpen({ what: 'list', find: true })}>
-                Tick a country
-              </button>
-              <button type="button" className="btn" disabled={!online} onClick={() => startAdding(null)}>
-                Add a city or place
-              </button>
-              <button type="button" className="btn" onClick={() => setOpen({ what: 'list', find: false })}>
+              <button type="button" className="btn" onClick={() => setOpen({ what: 'list' })}>
                 My list
               </button>
             </div>
@@ -175,6 +209,7 @@ export default function GlobePage() {
           added={open.added}
           places={data.places}
           onPick={(f) => setOpen({ what: 'place', place: fromSearch(f), isNew: true })}
+          onCountry={showCountry}
           onOpen={openPlace}
           onPin={() => setOpen({ what: 'pin' })}
           onClose={close}
@@ -200,10 +235,10 @@ export default function GlobePage() {
       )}
       {open?.what === 'list' && (
         <BeenList
-          find={open.find}
           been={beenRows}
           want={want}
           next={next}
+          unable={unable}
           places={data.places}
           codeOf={codeOf}
           onCountry={showCountry}

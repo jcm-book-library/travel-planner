@@ -40,9 +40,9 @@
 
 .globe-credit {
   position: absolute;
-  top: calc(max(12px, env(safe-area-inset-top)) + 92px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 124px);
   left: max(16px, env(safe-area-inset-left));
-  right: 16px;
+  right: 76px;
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.3;
@@ -59,7 +59,7 @@
   left: 0;
   right: 0;
   padding: max(12px, env(safe-area-inset-top)) 16px 28px max(16px, env(safe-area-inset-left));
-  background: linear-gradient(var(--space) 60%, transparent);
+  background: linear-gradient(var(--space) 78%, transparent);
   pointer-events: none;
   text-shadow: 0 0 4px var(--space);
 }
@@ -110,11 +110,6 @@
   padding: 8px 6px;
   font-size: 0.95rem;
   line-height: 1.2;
-}
-
-.look-switch {
-  display: flex;
-  gap: 6px;
 }
 
 .country-card {
@@ -233,4 +228,189 @@
 
 .swatch-next {
   background: var(--next);
+}
+
+.tick-unable[aria-pressed='true'] {
+  background: var(--unable);
+  color: var(--on-fill);
+}
+
+.swatch-unable {
+  background: var(--unable);
+}
+
+.view-switch {
+  display: flex;
+  gap: 14px;
+}
+
+.view-switch button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.view-switch button + button {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+
+.view-switch button[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.globe-counts {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  column-gap: 10px;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.globe-counts dt {
+  color: var(--muted);
+}
+
+.globe-counts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.globe-tools {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.round-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.layer-dots {
+  display: flex;
+  margin-left: -8px;
+}
+
+.layer-dots button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.layer-dot {
+  display: flex;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+
+.layer-dot .swatch {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.layer-dots [aria-pressed='true'] .layer-dot {
+  border-color: var(--ink);
+}
+
+.layer-name,
+.layer-count {
+  display: none;
+}
+
+.layer-label {
+  margin: 0;
+  line-height: 1.25;
+  text-align: right;
+  text-shadow: 0 0 4px var(--space);
+}
+
+/* Room on the right for every label at once. */
+@media (min-width: 1000px) {
+  .layer-dots {
+    position: fixed;
+    top: 32%;
+    right: 24px;
+    flex-direction: column;
+    width: 270px;
+    margin: 0;
+    padding: 4px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  /* On the flat map the right side is Asia; the Pacific is on the left. */
+  .is-flat .layer-dots {
+    top: 48%;
+    right: auto;
+    left: 24px;
+  }
+
+  .layer-dots button:last-child {
+    border-bottom: 0;
+  }
+
+  /* The corner is mostly sea, so nothing needs fading out behind it. */
+  .globe-top {
+    right: auto;
+    background: none;
+  }
+
+  .layer-dots button {
+    width: 100%;
+    gap: 10px;
+    justify-content: flex-start;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .layer-name {
+    display: block;
+    flex: 1;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .layer-count {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .layer-label {
+    display: none;
+  }
 }

@@ -3,7 +3,7 @@ import { UK_NATIONS } from '../../lib/countries'
 import { formatYears } from '../../lib/dates'
 import { countryText } from '../notes/CountryPicker'
 import type { Note } from '../notes/types'
-import { parseYears } from './logic'
+import { changeMark, parseYears } from './logic'
 import type { BeenCountry, LogPlace, Mark, MarkChange } from './types'
 import YearsField from './YearsField'
 
@@ -26,6 +26,7 @@ interface Props {
 export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onCountry, onAdd, onPlace, onNote, onClose }: Props) {
   const ticked = mark?.state === 'been'
   const going = Boolean(mark?.next_trip)
+  const unable = Boolean(mark?.unable)
   const wanting = mark?.state === 'want' && !going
   const [years, setYears] = useState(formatYears(mark?.years ?? []))
   const [bad, setBad] = useState(false)
@@ -46,24 +47,26 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
     setBusy(false)
   }
 
+  const put = (patch: Partial<MarkChange>) => void change(changeMark(mark, patch))
+
   function toggleBeen() {
     // Ticking it off usually means the trip has happened.
-    if (!ticked) void change({ state: 'been', years: mark?.years ?? [], ...(going && { next_trip: false }) })
+    if (!ticked) put({ state: 'been', ...(going && { next_trip: false }) })
     else if (mark.years.length) setConfirming(true)
     else removeBeen()
   }
 
-  const removeBeen = () => void change(going ? { state: 'want', years: [] } : null)
+  const removeBeen = () => put({ state: going ? 'want' : 'none' })
 
   function toggleNext() {
-    if (going) void change(ticked ? { state: 'been', years: mark!.years, next_trip: false } : null)
-    else void change({ state: mark?.state ?? 'want', years: mark?.years ?? [], next_trip: true })
+    if (going) put({ next_trip: false, state: ticked ? 'been' : 'none' })
+    else put({ next_trip: true, state: ticked ? 'been' : 'want' })
   }
 
   function saveYears() {
     const parsed = parseYears(years)
     setBad(!parsed)
-    if (parsed) void change({ state: 'been', years: parsed })
+    if (parsed) put({ years: parsed })
   }
 
   const line = been
@@ -83,6 +86,7 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
             {line}
             {been && !ticked && ' (from your places or trips)'}
             {been && going && ' · going back next trip'}
+            {unable && ' · unable to go for now'}
           </p>
         </div>
         <button type="button" className="btn-link" onClick={onClose}>
@@ -137,7 +141,7 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
               className="btn tick-want"
               aria-pressed={wanting}
               disabled={locked}
-              onClick={() => void change(wanting ? null : { state: 'want', years: [], ...(going && { next_trip: false }) })}
+              onClick={() => put({ state: wanting ? 'none' : 'want', ...(going && { next_trip: false }) })}
             >
               {wanting ? '✓ Want to go' : 'Want to go'}
             </button>
@@ -145,6 +149,11 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
           {code !== 'GB' && (
             <button type="button" className="btn tick-next" aria-pressed={going} disabled={locked} onClick={toggleNext}>
               {going ? '✓ Next trip' : 'Next trip'}
+            </button>
+          )}
+          {code !== 'GB' && (
+            <button type="button" className="btn tick-unable" aria-pressed={unable} disabled={locked} onClick={() => put({ unable: !unable })}>
+              {unable ? '✓ Unable' : 'Unable'}
             </button>
           )}
         </div>

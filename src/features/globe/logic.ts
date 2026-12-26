@@ -1,6 +1,6 @@
 import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
-import type { BeenCountry, CountryItem, LogPlace, Mark } from './types'
+import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange } from './types'
 
 export const UN_MEMBERS = 193
 const FIRST_YEAR = 1900
@@ -69,10 +69,18 @@ export function countBeen(been: BeenCountry[], unCodes: ReadonlySet<string>) {
   return { countries, territories: shown.length - countries, un }
 }
 
-/** Countries on the next trip, whether or not I've been before. */
-export function nextCodes(items: CountryItem[], marks: Mark[]): string[] {
+/** Countries with a flag that sits beside been/want: on the next trip, or off limits. */
+export function flaggedCodes(items: CountryItem[], marks: Mark[], flag: 'next_trip' | 'unable'): string[] {
   const code = new Map(items.map((i) => [i.id, i.item_key]))
-  return marks.filter((m) => m.next_trip).flatMap((m) => code.get(m.list_item_id) ?? [])
+  return marks.filter((m) => m[flag]).flatMap((m) => code.get(m.list_item_id) ?? [])
+}
+
+/** What the mark becomes after a change, or null when nothing is left to keep. */
+export function changeMark(mark: Mark | undefined, patch: Partial<MarkChange>): MarkChange | null {
+  const { state = 'none', years = [], next_trip, unable } = mark ?? {}
+  const next: MarkChange = { state, years, ...(next_trip && { next_trip }), ...(unable && { unable }), ...patch }
+  if (next.state !== 'been') next.years = []
+  return next.state === 'none' && !next.next_trip && !next.unable ? null : next
 }
 
 /** Notes worth a pin: they have a point and are still open. */

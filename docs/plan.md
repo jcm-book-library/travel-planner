@@ -20,9 +20,17 @@ Three lists, the same way as the owner's other apps:
 - The globe is the centrepiece.
 - Look: clean, polished, minimalist and modern. Darker mode with lighter, close-to-highlighter colours for buttons and border lines: green, yellow, blue, purple, pink.
 
+### Trips on the globe (Owner, not built)
+- Link the places from one trip together, in a colour of their own, and be able to show all my trips in one go.
+- **People (Owner, 25 Dec 26):** a few main people by name, plus a number for the rest ("and 11 others"). Many from group trips aren't in touch any more.
+- **What opens when a trip is tapped (Owner):** the route first, then the people, and the memories come from seeing those.
+- **Memories take time** (Owner): often it only becomes a memory later, so it's rarely noted on the spot. (Suggested: a trip is complete without any; each memory can be added years later and says when it was.)
+- Seen on the real map: the pins already trace the routes of past trips, so a trip needs its places in order.
+
 ### Colours (Owner, built 24 Dec 26)
 - Whole country filled: **green** been, **blue** want to go, **purple** next trip. Satellite greys the rest.
 - Been and going back: stays green with a purple dot (Suggested).
+- **Red** unable to go: a red border, so it can sit on somewhere already visited. It fills red when its dot is picked. Marked by hand.
 - Next trip is ticked by hand for now; later it could come from a planned trip.
 
 ### Memories (Owner)
@@ -81,14 +89,16 @@ Place first, which links to the reason for the trip, which then brings up who I 
 - **Places with their own identity** (parked by the owner, 24 Dec 26: too big a rabbit hole for now): regions such as Catalonia or Hawaii that feel like somewhere of their own.
 
 - **Insights: places with a past** (Owner): places I've been that wish to be separate (Catalonia), that used to be somewhere else (USSR, Yugoslavia), or that belonged to old empires (Holy Roman Empire). Fun, not pushing any boundaries.
-- **Red border** (Owner): countries the Australian government says not to travel to. Smartraveller gives advice levels, and they change, so it needs a source to refresh from. Check what Smartraveller offers.
+- **"Unable to go" filled in by Smartraveller** (Owner): it has a free public feed (https://www.smartraveller.gov.au/destinations-export), but the site didn't answer from a cloud session (25 Dec 26), so countries are marked by hand for now. (Suggested: open the feed in a browser and load the file into the app now and then.)
 
 ## Refinement
 **Globe, still to do (Owner):**
-- Once the flat map exists, the heading toggles between Globe and Map.
+- Pins shrink to dots when zoomed out, and stadiums only show close in: **built 25 Dec 26.** Restaurants join them once they're a kind of place.
+- **Main page: built 25 Dec 26.** Coloured dots along the bottom on the phone, all the labels at once on the laptop; Globe | Map in the heading; cities and towns counted; pictures instead of words; one "+ Add" for countries, cities and places.
+- The **trips / routes** dot (yellow) comes with trips.
+- The flat map is plain look only: the satellite pictures can't be reshaped to fit it.
 
 **Others:**
-- **A flat map as well as the globe** (Owner, 24 Dec 26): the globe is great on a laptop but a bit fiddly on the phone. Fine for now. The layout the owner means is most likely Equal Earth. The map library has an experimental way to add it; satellite pictures wouldn't fit it as they are, so it would start as plain look only.
 - **Layout, iPhone Safari** (Owner, 24 Dec 26): in a browser tab the bottom menu covers most of the Globe buttons. Fine from the home screen, so low priority.
 - Pin look-ups can give a name broader than the town, such as a municipality.
 - Tag and status filter chips for notes.

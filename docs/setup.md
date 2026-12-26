@@ -13,6 +13,7 @@ Do these once. Each step says where to click. Screen names in Supabase sometimes
    5. [S001_countries.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/seed/S001_countries.sql) (the countries you can tick)
    6. [S002_uk_countries.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/seed/S002_uk_countries.sql) (England, Northern Ireland, Scotland and Wales)
    7. [P003_next_trip.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P003_next_trip.sql) (the purple "Next trip" tick)
+   8. [P004_unable.sql](https://raw.githubusercontent.com/jcm-book-library/travel-planner/main/supabase/planner/P004_unable.sql) (the red "Unable" tick)
 
 ## B. Sign-in settings (about 5 minutes)
 The app signs in with **email and password** (your iPhone's password manager fills it in). No email setup is needed.
