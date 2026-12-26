@@ -56,7 +56,8 @@ interface Props {
   onCountry?: (code: string) => void
   onPlace?: (id: string) => void
   onNote?: (id: string) => void
-  onSite?: (id: string) => void
+  /** The sites under a tap: more than one when they're too close together to tell apart. */
+  onSites?: (ids: string[]) => void
   /** Start here instead of where the globe was last. */
   start?: Point | null
 }
@@ -102,14 +103,14 @@ function flyTo(map: MapLibreMap, view: View, lift = false, gentle = false) {
   })
 }
 
-const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string }[], flat = false) => ({
+const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string; codes?: string }[], flat = false) => ({
   type: 'FeatureCollection' as const,
   features: rows
     .filter((r) => r.lat !== null && r.lng !== null)
     .map((r) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: flat ? toFlat(r.lng!, r.lat!) : [r.lng!, r.lat!] },
-      properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}`, kind: r.kind ?? '' },
+      properties: { id: r.id, name: r.name, icon: `sticker-${r.icon}`, kind: r.kind ?? '', codes: r.codes ?? '' },
     })),
 })
 const placePoints = (places: LogPlace[], flat: boolean) => points(places.map((p) => ({ ...p, icon: p.kind })), flat)
@@ -118,7 +119,7 @@ const notePoints = (notes: Note[], flat: boolean) =>
 const NONE: ReadonlySet<string> = new Set()
 const NO_SITES: Site[] = []
 const sitePoints = (sites: Site[], seen: ReadonlySet<string>, wanted: ReadonlySet<string>, flat: boolean) =>
-  points(sites.map((s) => ({ ...s, icon: '', kind: seen.has(s.id) ? 'seen' : wanted.has(s.id) ? 'wanted' : 'other' })), flat)
+  points(sites.map((s) => ({ ...s, icon: '', codes: `|${s.extra.countries.join('|')}|`, kind: seen.has(s.id) ? 'seen' : wanted.has(s.id) ? 'wanted' : 'other' })), flat)
 const pinPoint = (pin: Point | null | undefined, flat: boolean) =>
   points(pin ? [{ ...pin, id: 'pin', name: '', icon: '' }] : [], flat)
 
@@ -129,8 +130,8 @@ function mix(a: string, b: string, share: number): string {
 }
 
 /** Hidden sites are left out altogether, so they can't be tapped. */
-const siteFilter = (layer: Layer | null) =>
-  (layer === 'unesco' ? ['has', 'id'] : ['!=', ['get', 'kind'], 'other']) as never
+const siteFilter = (layer: Layer | null, sitesHere: unknown) =>
+  (layer === 'unesco' ? ['has', 'id'] : ['any', ['!=', ['get', 'kind'], 'other'], sitesHere]) as never
 
 function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: Layer | null, focus: string | null = null): StyleSpecification {
   const satellite = look === 'satellite'
@@ -151,10 +152,12 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
   const inFocus = ['in', ['get', 'code'], ['literal', focused]] as never
   const sea = focus ? mix(p.sea, p.space, 0.5) : p.sea
   const focusColour = ['case', flag('unable'), p.unable, satellite ? '#ffffff' : p.ink] as never
+  const byZoom = (far: number, close: number) => ['interpolate', ['linear'], ['zoom'], 1, far, 5, close] as never
   const fadePlaces = layer && layer !== 'been' ? 0.25 : 1
   const siteState = (seen: unknown, wanted: unknown, other: unknown) => ['match', ['get', 'kind'], 'seen', seen, 'wanted', wanted, other]
-  // Sites I haven't been to only show when their dot is picked.
-  const siteShown = (layer === 'unesco' ? siteState(1, 1, 0.8) : layer ? 0.25 : siteState(1, 1, 0)) as never
+  // Sites I haven't been to only show when their dot is picked, or in the country being looked at.
+  const sitesHere = ['any', ...focused.map((c) => ['in', `|${c}|`, ['get', 'codes']])]
+  const siteShown = ['case', sitesHere, 1, layer === 'unesco' ? siteState(1, 1, 0.8) : layer ? 0.25 : 1] as never
   const pinLayer = (id: string, color: string) => ({
     id,
     type: 'symbol' as const,
@@ -316,7 +319,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         id: 'site-dots',
         type: 'circle',
         source: 'sites',
-        filter: siteFilter(layer),
+        filter: siteFilter(layer, sitesHere),
         layout: { 'circle-sort-key': siteState(3, 2, 1) as never },
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, siteState(2.2, 2, 1.1), ICON_ZOOM, siteState(6, 5.5, 4.5), 9, 9] as never,
@@ -332,7 +335,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         type: 'symbol',
         source: 'sites',
         minzoom: ICON_ZOOM + 1,
-        filter: siteFilter(layer),
+        filter: siteFilter(layer, sitesHere),
         layout: {
           'text-field': ['get', 'name'],
           'text-font': ['sans-serif'],
@@ -362,7 +365,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         source: 'countries',
         filter: inFocus,
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': focusColour, 'line-width': 12, 'line-blur': 10, 'line-opacity': 0.55 },
+        paint: { 'line-color': focusColour, 'line-width': byZoom(4, 12), 'line-blur': byZoom(3, 10), 'line-opacity': 0.5 },
       },
       {
         id: 'focus-line',
@@ -370,7 +373,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         source: 'countries',
         filter: inFocus,
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': focusColour, 'line-width': 2.5 },
+        paint: { 'line-color': focusColour, 'line-width': byZoom(1, 2.5) },
       },
       {
         id: 'pin',
@@ -485,9 +488,9 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
       ]
       // Dots need a closer tap, so a country full of them can still be opened.
       const close = map.getZoom() >= ICON_ZOOM
-      const site = map.queryRenderedFeatures(around(close ? 14 : 8), { layers: ['site-dots'] })[0]
-      if (site) {
-        now.onSite?.(String(site.properties.id))
+      const sites = new Set(map.queryRenderedFeatures(around(close ? 14 : 8), { layers: ['site-dots'] }).map((f) => String(f.properties.id)))
+      if (sites.size) {
+        now.onSites?.([...sites])
         return
       }
       const hit =

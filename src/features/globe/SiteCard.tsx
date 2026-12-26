@@ -9,12 +9,14 @@ interface Props {
   onMark: (state: 'been' | 'want' | 'none') => Promise<void>
   /** Opens the list of sites in that country. */
   onCountry: (code: string) => void
+  /** Closing goes back to the country in focus. */
+  back: boolean
   onClose: () => void
 }
 
 const KINDS = { cultural: 'Cultural', natural: 'Natural', mixed: 'Cultural and natural' }
 
-export default function SiteCard({ site, mark, lockedReason, onMark, onCountry, onClose }: Props) {
+export default function SiteCard({ site, mark, lockedReason, onMark, onCountry, back, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const locked = lockedReason !== null || busy
@@ -42,7 +44,7 @@ export default function SiteCard({ site, mark, lockedReason, onMark, onCountry, 
           </p>
         </div>
         <button type="button" className="btn-link" onClick={onClose}>
-          Close
+          {back ? 'Back' : 'Close'}
         </button>
       </div>
       {lockedReason && <p className="small">{lockedReason}</p>}

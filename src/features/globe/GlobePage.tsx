@@ -15,6 +15,7 @@ import PinPicker from './PinPicker'
 import PlaceEditor from './PlaceEditor'
 import SiteCard from './SiteCard'
 import SiteList from './SiteList'
+import SitesHere from './SitesHere'
 import type { LogPlace, Pin, Site } from './types'
 import { useBeen } from './useBeen'
 import { useGlobeData } from './useGlobeData'
@@ -60,7 +61,9 @@ type Open =
   | { what: 'pin' }
   | { what: 'list' }
   | { what: 'sites'; country: string | null }
-  | { what: 'site'; id: string }
+  // `country` is the one in focus, to go back to.
+  | { what: 'site'; id: string; country: string | null }
+  | { what: 'spot'; ids: string[]; country: string | null }
   | null
 
 export default function GlobePage() {
@@ -108,6 +111,15 @@ export default function GlobePage() {
     remember(VIEW_KEY, map ? 'map' : 'globe')
   }
 
+  const focus = open?.what === 'country' ? open.code : open?.what === 'site' || open?.what === 'spot' || open?.what === 'sites' ? open.country : null
+  const backToCountry = () => setOpen(focus ? { what: 'country', code: focus } : null)
+  function tapSites(ids: string[]) {
+    // Stay on the country being looked at, unless the tap was on a site somewhere else.
+    const here = sites.filter((s) => ids.includes(s.id))
+    const country = focus && here.some((s) => s.extra.countries.includes(focus) || (focus === 'GB' && s.extra.countries.some((c) => c.startsWith('GB-')))) ? focus : null
+    setOpen(ids.length === 1 ? { what: 'site', id: ids[0], country } : { what: 'spot', ids, country })
+  }
+
   const offlineReason = online ? null : "You're offline. Changes need a connection."
   const listMissing = isConfigured && loaded && !data.items.length
   const code = open?.what === 'country' ? open.code : null
@@ -121,7 +133,7 @@ export default function GlobePage() {
         look={flat ? 'plain' : look}
         flat={flat}
         layer={layer}
-        focus={code ?? (open?.what === 'sites' ? open.country : null)}
+        focus={focus}
         been={been}
         want={want}
         next={next}
@@ -131,7 +143,7 @@ export default function GlobePage() {
         sites={sites}
         seen={seen}
         wanted={wanted}
-        onSite={(id) => setOpen({ what: 'site', id })}
+        onSites={tapSites}
         onCountry={(c) => showCountry(c, true)}
         onPlace={openPlace}
         onNote={openNote}
@@ -193,7 +205,16 @@ export default function GlobePage() {
             lockedReason={offlineReason}
             onMark={(state) => markSite(site, state)}
             onCountry={(c) => setOpen({ what: 'sites', country: c })}
-            onClose={close}
+            back={focus !== null}
+            onClose={backToCountry}
+          />
+        ) : open?.what === 'spot' ? (
+          <SitesHere
+            sites={sites.filter((s) => open.ids.includes(s.id))}
+            seen={seen}
+            back={focus !== null}
+            onSite={(s) => setOpen({ what: 'site', id: s.id, country: focus })}
+            onClose={backToCountry}
           />
         ) : code ? (
           <CountryCard
@@ -278,7 +299,7 @@ export default function GlobePage() {
           onCountry={(c) => setOpen({ what: 'sites', country: c })}
           onTick={(s) => markSite(s, seen.has(s.id) ? 'none' : 'been')}
           onSite={(s) => {
-            setOpen({ what: 'site', id: s.id })
+            setOpen({ what: 'site', id: s.id, country: open.country })
             globe.current?.showPoint(s)
           }}
           onClose={close}

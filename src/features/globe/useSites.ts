@@ -17,6 +17,7 @@ const local = (key: string, name: string, lng: number, lat: number, inscribed: n
 const LOCAL: Site[] = [
   local('772', 'Fertö / Neusiedlersee Cultural Landscape', 16.72, 47.72, 2001, 'cultural', 'AT', 'HU'),
   local('806', 'Hallstatt-Dachstein / Salzkammergut Cultural Landscape', 13.65, 47.56, 1997, 'cultural', 'AT'),
+  local('1033', 'Historic Centre of Vienna', 16.38, 48.22, 2001, 'cultural', 'AT'),
   local('786', 'Palace and Gardens of Schönbrunn', 16.31, 48.19, 1996, 'cultural', 'AT'),
   local('166', 'Sydney Opera House', 151.215, -33.857, 2007, 'cultural', 'AU'),
   local('447', 'Uluṟu-Kata Tjuṯa National Park', 131, -25.33, 1987, 'mixed', 'AU'),

@@ -37,6 +37,7 @@ Three lists, the same way as the owner's other apps:
 
 ### Tapping a country (Owner, built 26 Dec 26)
 - It zooms to the country, outlines it and dims everything else, with the same card below. Closing the card brings the rest back.
+- Its UNESCO sites all show as rings while it's in focus. Where several are on top of each other, a tap lists them (Owner).
 
 ### UNESCO sites (Owner, built 26 Dec 26)
 - They rank above restaurants, stadiums and other sights: they're what the owner goes out of their way to see when planning a trip.
