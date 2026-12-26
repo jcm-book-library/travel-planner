@@ -13,17 +13,20 @@ interface Props {
   mark: Mark | undefined
   places: LogPlace[]
   notes: Note[]
+  /** World Heritage sites here, or undefined when there are none. */
+  sites?: { seen: number; sites: unknown[] }
   /** Why ticks can't be changed right now, or null. */
   lockedReason: string | null
   onMark: (next: MarkChange | null) => Promise<void>
   onCountry: (code: string) => void
+  onSites: () => void
   onAdd: () => void
   onPlace: (id: string) => void
   onNote: (id: string) => void
   onClose: () => void
 }
 
-export default function CountryCard({ code, been, mark, places, notes, lockedReason, onMark, onCountry, onAdd, onPlace, onNote, onClose }: Props) {
+export default function CountryCard({ code, been, mark, places, notes, sites, lockedReason, onMark, onCountry, onSites, onAdd, onPlace, onNote, onClose }: Props) {
   const ticked = mark?.state === 'been'
   const going = Boolean(mark?.next_trip)
   const unable = Boolean(mark?.unable)
@@ -174,6 +177,19 @@ export default function CountryCard({ code, been, mark, places, notes, lockedRea
             </button>
           )}
         </form>
+      )}
+
+      {sites && (
+        <ul className="card-list">
+          <li>
+            <button type="button" onClick={onSites}>
+              <span className="swatch swatch-unesco" /> UNESCO sites{' '}
+              <span className="muted">
+                {sites.seen} of {sites.sites.length}
+              </span>
+            </button>
+          </li>
+        </ul>
       )}
 
       <button type="button" className="btn-link" disabled={locked} onClick={onAdd}>

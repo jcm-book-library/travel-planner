@@ -115,7 +115,8 @@ The plain globe needs no tiles at all.
 
 ## Data sources (all free)
 - **Country shapes:** Natural Earth (public domain).
-- **UNESCO sites, capitals, sports venues:** built once from Wikidata (CC0, free to reuse) in a Claude session and saved as JSON in the repo. The public lists are fine in a public repo; my ticks are not (they live in Supabase).
+- **UNESCO sites:** UNESCO's own open list (CC BY-SA 4.0, credited in the app), made into SQL by `tools/build-unesco.mjs`.
+- **Capitals, sports venues:** built once from Wikidata (CC0, free to reuse) in a Claude session and saved as JSON in the repo. The public lists are fine in a public repo; my ticks are not (they live in Supabase).
 - **Flags:** an open-licence SVG flag set (e.g. `flag-icons`, MIT). Emoji flags don't show on every device.
 - **Stickers:** our own simple icons. Don't use the official UNESCO emblem (its use is restricted).
 

@@ -1,6 +1,6 @@
 # Trips, visits and memories: the design (26 Dec 26)
 
-> **Proposal, waiting for the owner's yes.** Nothing here is built and there is no SQL yet. Screens: the "trips" row of the mock-ups linked in `docs/handover.md`. All examples are made up.
+> **Approved by the owner, 26 Dec 26.** Nothing here is built and there is no SQL yet. Screens: the "trips" row of the mock-ups linked in `docs/handover.md`. All examples are made up.
 
 ## In plain words
 - A **place** is somewhere I've been, once, however many times I went. This is what I've already added.

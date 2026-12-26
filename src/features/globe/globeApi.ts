@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { BeenCountry, CountryItem, LogPlace, Mark } from './types'
+import type { BeenCountry, CountryItem, LogPlace, Mark, Site } from './types'
 
 function client() {
   if (!supabase) throw new Error('Not connected to the database yet.')
@@ -33,6 +33,27 @@ export async function loadGlobe(): Promise<GlobeRows> {
     marks: marks.data as Mark[],
     places: places.data as LogPlace[],
     been: been.data as BeenCountry[],
+  }
+}
+
+// The database hands over at most 1,000 rows at a time, and the list is longer than that.
+const PAGE = 1000
+
+/** The whole UNESCO list. Empty until its seed file (S003) has been run. */
+export async function loadSites(): Promise<Site[]> {
+  const all: Site[] = []
+  for (;;) {
+    const { data, error } = await client()
+      .from('list_items')
+      .select('id, item_key, name, lat, lng, extra')
+      .eq('list_id', 'unesco')
+      .is('deleted_at', null)
+      .order('sort')
+      .order('id')
+      .range(all.length, all.length + PAGE - 1)
+    if (error) throw error
+    all.push(...(data as Site[]))
+    if (data.length < PAGE) return all
   }
 }
 
