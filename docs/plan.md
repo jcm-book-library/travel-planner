@@ -22,6 +22,8 @@ Three lists, the same way as the owner's other apps:
 
 ### Trips on the globe (Owner, not built)
 - Link the places from one trip together, in a colour of their own, and be able to show all my trips in one go.
+- **The design is in `docs/trips.md`,** waiting for the owner's yes.
+- **Repeat visits (Owner, 26 Dec 26):** a place shows the latest visit, with "previous visits" underneath for all the others over the years.
 - **People (Owner, 25 Dec 26):** a few main people by name, plus a number for the rest ("and 11 others"). Many from group trips aren't in touch any more.
 - **What opens when a trip is tapped (Owner):** the route first, then the people, and the memories come from seeing those.
 - **Memories take time** (Owner): often it only becomes a memory later, so it's rarely noted on the spot. (Suggested: a trip is complete without any; each memory can be added years later and says when it was.)

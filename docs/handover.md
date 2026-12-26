@@ -7,8 +7,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
-- **Next:** rough dates, trips and who I was with (see `docs/plan.md`). Show the owner a design to approve before any SQL. The owner is holding off the big photo sessions until this exists.
-- **Main page, flat map, unable, shrinking pins:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Run `supabase/planner/P004_unable.sql` first**; without it only the "Unable" button fails.
+- **Next:** build `docs/trips.md` in its order, once approved: visits first. The owner is holding off the big photo sessions until trips exist.
+- **Main page, flat map, unable, shrinking pins:** merged 25 Dec 26. Not yet confirmed: whether `P004_unable.sql` has been run, and how it feels on the iPhone.
+- **Trips design:** `docs/trips.md`, waiting for the owner's yes. No SQL until then. The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
 - **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). The main page is built; the trip screens are not.
 - **People:** settled, a few names plus a number for the rest.
 - **On hold:** lists, stats and trips, until the direction discussion (`docs/plan.md`).
