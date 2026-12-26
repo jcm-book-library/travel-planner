@@ -32,6 +32,10 @@ drop trigger if exists log_visits_audit on log_visits;
 create trigger log_visits_audit before insert or update on log_visits
   for each row execute function set_audit();
 
+-- Since 30 Oct 26 Supabase doesn't open new tables to the app by itself. Signed-in people only;
+-- the policy below still limits each person to their own rows.
+grant select, insert, update on log_visits to authenticated;
+
 -- Private to me, and only on my own places.
 alter table log_visits enable row level security;
 drop policy if exists log_visits_owner on log_visits;

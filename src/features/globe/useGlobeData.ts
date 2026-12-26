@@ -50,7 +50,7 @@ export function useGlobeData() {
     notes: cachedNotes(userId),
   }))
   const [loaded, setLoaded] = useState(!isConfigured)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadFailed, setLoadFailed] = useState<string | null>(null)
   const latest = useRef(0)
 
   const reload = useCallback(async () => {
@@ -61,9 +61,10 @@ export function useGlobeData() {
       if (mine !== latest.current) return // a newer change or load has overtaken this one
       setData({ ...rows, notes })
       setLoaded(true)
-      setLoadFailed(false)
-    } catch {
-      if (mine === latest.current) setLoadFailed(true)
+      setLoadFailed(null)
+    } catch (e) {
+      // The code is shown, so a screenshot says what went wrong.
+      if (mine === latest.current) setLoadFailed((e as { code?: string }).code || 'no answer')
     }
   }, [userId])
 

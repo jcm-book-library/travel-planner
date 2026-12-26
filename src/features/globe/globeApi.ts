@@ -11,7 +11,7 @@ export interface GlobeRows {
   marks: Mark[]
   places: LogPlace[]
   been: BeenCountry[]
-  /** Null until P005_visits.sql has been run. */
+  /** Null until P005_visits.sql has been run in full. */
   visits: Visit[] | null
 }
 
@@ -63,8 +63,8 @@ export async function loadSites(): Promise<Site[]> {
   }
 }
 
-// What the database says when a table isn't there.
-const NO_TABLE = ['42P01', 'PGRST205']
+// What the database says when a table isn't there, or hasn't been opened to the app. P005 fixes both.
+const NO_TABLE = ['42P01', 'PGRST205', '42501']
 
 async function loadVisits(): Promise<Visit[] | null> {
   const all: Visit[] = []

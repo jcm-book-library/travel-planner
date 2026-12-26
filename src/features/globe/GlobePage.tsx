@@ -180,7 +180,7 @@ export default function GlobePage() {
         {listMissing && <p role="status">Country ticks need one more database step (S001_countries.sql).</p>}
         {loadFailed && (
           <p className="error" role="alert">
-            Couldn't load your places.{' '}
+            Couldn't load your places ({loadFailed}).{' '}
             <button type="button" className="btn-link" onClick={() => void reload()}>
               Try again
             </button>
