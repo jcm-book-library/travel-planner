@@ -293,6 +293,33 @@ for (const [name, width, height, scheme] of [
       await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveAttribute('aria-pressed', 'true')
     })
 
+    test('tapping a country zooms to it and focuses on it', async ({ page }) => {
+      test.slow()
+      await open(page)
+      const card = page.getByRole('region', { name: 'Country' })
+      const canvas = page.locator('.globe-canvas')
+      const look = async (n: string) => {
+        await page.waitForTimeout(700)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/focus-${n}-${page.viewportSize()!.width}.png` })
+        return canvas.screenshot()
+      }
+      await findCountry(page, 'Austria')
+      await card.getByRole('button', { name: 'Been', exact: true }).click()
+      await look('open')
+      await card.getByRole('button', { name: 'Close' }).click()
+      const before = await look('closed')
+      const box = (await canvas.boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3) // where it was flown to
+      await expect(card.getByRole('heading', { name: 'Austria' })).toBeVisible()
+      await card.getByRole('button', { name: 'Close' }).click()
+      expect((await look('closed-again')).equals(before)).toBe(true) // the focus goes when the card does
+      await page.getByRole('button', { name: 'Satellite' }).click()
+      await findCountry(page, 'Hungary')
+      await card.getByRole('button', { name: 'Unable' }).click()
+      await look('satellite')
+      await noSidewaysScroll(page)
+    })
+
     test('go down a country and tick its UNESCO sites', async ({ page }) => {
       test.slow()
       await open(page)

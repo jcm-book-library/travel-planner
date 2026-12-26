@@ -9,6 +9,7 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
 - **Next:** build `docs/trips.md` in its order: visits first. The owner is holding off the big photo sessions until trips exist.
 - **Main page, flat map, unable, shrinking pins:** merged 25 Dec 26, `P004_unable.sql` has been run, and the owner is happy with it on the iPhone.
+- **Focus on a tapped country:** same branch. `focus` on `GlobeMap` draws the outline and a veil over every other country.
 - **UNESCO sites:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Needs `supabase/planner/seed/S003_unesco.sql`**; without it nothing about UNESCO shows and the rest works.
 - **Trips design:** `docs/trips.md`, seen and approved by the owner (26 Dec 26). The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
 - **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). The main page is built; the trip screens are not.

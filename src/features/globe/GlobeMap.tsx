@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
 import { flatWorld, fromFlat, toFlat } from './flat'
 import type { Layer } from './LayerDots'
@@ -25,7 +26,8 @@ const ICON_ZOOM = 5
 const CLOSE_ONLY = ['venue', 'restaurant', 'activity']
 
 export interface GlobeHandle {
-  showCountry: (code: string) => void
+  /** `gentle` leaves the camera alone when it's already closer than the whole country. */
+  showCountry: (code: string, gentle?: boolean) => void
   showWorld: () => void
   showPoint: (p: Point) => void
 }
@@ -36,6 +38,8 @@ interface Props {
   flat?: boolean
   /** Light up only these countries. */
   layer?: Layer | null
+  /** The country being looked at: outlined, with everywhere else dimmed. */
+  focus?: string | null
   been: string[]
   want: string[]
   next: string[]
@@ -87,9 +91,10 @@ function worldLevel(map: MapLibreMap, flat = isFlat(map)): number {
 }
 
 // `lift` moves the target up, clear of a card at the bottom.
-function flyTo(map: MapLibreMap, view: View, lift = false) {
+function flyTo(map: MapLibreMap, view: View, lift = false, gentle = false) {
   const fit = Math.log2(((lift ? 0.5 : 0.75) * mapSize(map) * 360) / (512 * view.span))
   const level = Math.min(13, Math.max(worldLevel(map) + 0.6, fit))
+  if (gentle && levelZoom(map) > level) return
   map.flyTo({
     ...spot(isFlat(map), view.lng, view.lat, level),
     offset: [0, lift ? -map.getContainer().clientHeight * 0.2 : 0],
@@ -127,7 +132,7 @@ function mix(a: string, b: string, share: number): string {
 const siteFilter = (layer: Layer | null) =>
   (layer === 'unesco' ? ['has', 'id'] : ['!=', ['get', 'kind'], 'other']) as never
 
-function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: Layer | null): StyleSpecification {
+function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: Layer | null, focus: string | null = null): StyleSpecification {
   const satellite = look === 'satellite'
   const none = points([])
   const flag = (name: string) => ['boolean', ['feature-state', name], false]
@@ -141,6 +146,11 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
   if (layer === 'unable') colours = ['case', flag('unable'), p.unable, colours]
   const countryColours = colours as never
   const drawn = flat ? flatWorld(world) : { shapes: world.shapes, labels: world.labels, sea: none }
+  // The UK is drawn as its four countries.
+  const focused = focus === 'GB' ? UK_NATIONS.map(([c]) => c) : [focus ?? '-']
+  const inFocus = ['in', ['get', 'code'], ['literal', focused]] as never
+  const sea = focus ? mix(p.sea, p.space, 0.5) : p.sea
+  const focusColour = ['case', flag('unable'), p.unable, satellite ? '#ffffff' : p.ink] as never
   const fadePlaces = layer && layer !== 'been' ? 0.25 : 1
   const siteState = (seen: unknown, wanted: unknown, other: unknown) => ['match', ['get', 'kind'], 'seen', seen, 'wanted', wanted, other]
   // Sites I haven't been to only show when their dot is picked.
@@ -198,8 +208,8 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
       pin: { type: 'geojson', data: none },
     },
     layers: [
-      { id: 'back', type: 'background', paint: { 'background-color': flat ? p.space : p.sea } },
-      { id: 'sea', type: 'fill', source: 'sea', paint: { 'fill-color': p.sea } },
+      { id: 'back', type: 'background', paint: { 'background-color': flat ? p.space : sea } },
+      { id: 'sea', type: 'fill', source: 'sea', paint: { 'fill-color': sea } },
       {
         id: 'satellite',
         type: 'raster',
@@ -278,6 +288,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
           'text-color': satellite ? '#ffffff' : p.ink,
           'text-halo-color': satellite ? '#05070a' : p.halo,
           'text-halo-width': 1.3,
+          'text-opacity': focus ? (['case', inFocus, 1, 0.45] as never) : 1,
         },
       },
       {
@@ -338,6 +349,30 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         },
       },
       {
+        // Lies over everything outside the country being looked at, pins and names included.
+        id: 'veil',
+        type: 'fill',
+        source: 'countries',
+        filter: (focus ? ['!', inFocus] : ['==', ['get', 'code'], '-']) as never,
+        paint: { 'fill-color': p.space, 'fill-opacity': 0.62, 'fill-antialias': false },
+      },
+      {
+        id: 'focus-glow',
+        type: 'line',
+        source: 'countries',
+        filter: inFocus,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': focusColour, 'line-width': 12, 'line-blur': 10, 'line-opacity': 0.55 },
+      },
+      {
+        id: 'focus-line',
+        type: 'line',
+        source: 'countries',
+        filter: inFocus,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': focusColour, 'line-width': 2.5 },
+      },
+      {
         id: 'pin',
         type: 'circle',
         source: 'pin',
@@ -370,7 +405,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
   const [problem, setProblem] = useState<string | null>(null)
   const [tilesFailed, setTilesFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const { scheme, look, flat = false, layer = null, been, want, next, unable, places, notes, pin, sites = NO_SITES, seen = NONE, wanted = NONE } = props
+  const { scheme, look, flat = false, layer = null, focus = null, been, want, next, unable, places, notes, pin, sites = NO_SITES, seen = NONE, wanted = NONE } = props
   const picked = useRef(layer)
   picked.current = layer
 
@@ -480,16 +515,16 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
   useEffect(() => {
     if (!ready || !world) return
     setTilesFailed(false)
-    const style = makeStyle(world, PALETTES[scheme], look, flat, layer)
+    const style = makeStyle(world, PALETTES[scheme], look, flat, layer, focus)
     ready.setLayerZoomRange('names', 2.2, look === 'satellite' ? 5 : 24)
     for (const l of style.layers) {
       if (l.type === 'raster') ready.setLayoutProperty(l.id, 'visibility', look === 'satellite' ? 'visible' : 'none')
-      else if (['countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots', 'site-dots', 'site-names'].includes(l.id)) {
-        if (l.id.startsWith('site-')) ready.setFilter(l.id, siteFilter(layer))
+      else if (['back', 'sea', 'veil', 'focus-glow', 'focus-line', 'countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots', 'site-dots', 'site-names'].includes(l.id)) {
+        if (/^(site|focus|veil)/.test(l.id) && 'filter' in l) ready.setFilter(l.id, l.filter)
         for (const [k, v] of Object.entries(l.paint ?? {})) ready.setPaintProperty(l.id, k as never, v as never)
       }
     }
-  }, [ready, world, look, scheme, flat, layer])
+  }, [ready, world, look, scheme, flat, layer, focus])
 
   useEffect(() => {
     if (!ready) return
@@ -523,9 +558,9 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
   useImperativeHandle(
     ref,
     () => ({
-      showCountry: (code) => {
+      showCountry: (code, gentle) => {
         const view = world && countryView(world, code)
-        if (view && mapRef.current) flyTo(mapRef.current, view, true)
+        if (view && mapRef.current) flyTo(mapRef.current, view, true, gentle)
       },
       showPoint: (p) => {
         if (mapRef.current) flyTo(mapRef.current, { ...p, span: 4 }, true)

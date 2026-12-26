@@ -35,6 +35,9 @@ Three lists, the same way as the owner's other apps:
 - **Red** unable to go: a red border, so it can sit on somewhere already visited. It fills red when its dot is picked. Marked by hand.
 - Next trip is ticked by hand for now; later it could come from a planned trip.
 
+### Tapping a country (Owner, built 26 Dec 26)
+- It zooms to the country, outlines it and dims everything else, with the same card below. Closing the card brings the rest back.
+
 ### UNESCO sites (Owner, built 26 Dec 26)
 - They rank above restaurants, stadiums and other sights: they're what the owner goes out of their way to see when planning a trip.
 - The whole list is on the map behind its own pink dot, to go through a country at a time. Seen ones always show.

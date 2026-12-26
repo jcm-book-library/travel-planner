@@ -95,9 +95,9 @@ export default function GlobePage() {
     const place = data.places.find((p) => p.id === id)
     if (place) setOpen({ what: 'place', place, isNew: false })
   }
-  const showCountry = (c: string) => {
+  const showCountry = (c: string, gentle = false) => {
     setOpen({ what: 'country', code: c })
-    globe.current?.showCountry(c)
+    globe.current?.showCountry(c, gentle)
   }
   function chooseLook(next: Look) {
     setLook(next)
@@ -121,6 +121,7 @@ export default function GlobePage() {
         look={flat ? 'plain' : look}
         flat={flat}
         layer={layer}
+        focus={code ?? (open?.what === 'sites' ? open.country : null)}
         been={been}
         want={want}
         next={next}
@@ -131,7 +132,7 @@ export default function GlobePage() {
         seen={seen}
         wanted={wanted}
         onSite={(id) => setOpen({ what: 'site', id })}
-        onCountry={(c) => setOpen({ what: 'country', code: c })}
+        onCountry={(c) => showCountry(c, true)}
         onPlace={openPlace}
         onNote={openNote}
       />
