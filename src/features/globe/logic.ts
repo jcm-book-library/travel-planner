@@ -1,6 +1,6 @@
 import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
-import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange, Site } from './types'
+import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange, Site, Visit } from './types'
 
 export const UN_MEMBERS = 193
 const FIRST_YEAR = 1900
@@ -73,6 +73,41 @@ export function countBeen(been: BeenCountry[], unCodes: ReadonlySet<string>) {
 export function flaggedCodes(items: CountryItem[], marks: Mark[], flag: 'next_trip' | 'unable'): string[] {
   const code = new Map(items.map((i) => [i.id, i.item_key]))
   return marks.filter((m) => m[flag]).flatMap((m) => code.get(m.list_item_id) ?? [])
+}
+
+/** A place's visits, the latest first. The ones without a date go last. */
+export function visitsTo(visits: Visit[], placeId: string): Visit[] {
+  return visits
+    .filter((v) => v.place_id === placeId)
+    .sort((a, b) => (b.visited_on ?? '').localeCompare(a.visited_on ?? '') || a.id.localeCompare(b.id))
+}
+
+/** The years of some visits, as the database works them out for the place. */
+export function yearsOf(visits: Visit[]): number[] {
+  return [...new Set(visits.flatMap((v) => (v.visited_on ? [Number(v.visited_on.slice(0, 4))] : [])))].sort((a, b) => a - b)
+}
+
+/** 'Maya, Tom and 11 others'; blank when it wasn't said. */
+export function peopleText({ people, others }: Pick<Visit, 'people' | 'others'>): string {
+  const names = people ?? []
+  const rest = others ? `${others} ${others === 1 ? 'other' : 'others'}` : ''
+  if (!names.length && !rest) return people ? 'On my own' : ''
+  const all = rest ? [...names, rest] : names
+  return all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all[0]
+}
+
+/** 'maya , Tom' -> ['Maya', 'Tom'], spelt the way each name was before. */
+export function parsePeople(text: string, known: string[]): string[] {
+  const names = text.split(/,|\band\b/i).map((n) => n.trim().replace(/\s+/g, ' ')).filter(Boolean)
+  const spelt = names.map((n) => known.find((k) => k.toLowerCase() === n.toLowerCase()) ?? n)
+  return spelt.filter((n, i) => spelt.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i)
+}
+
+/** Names used before, the most common first. */
+export function knownPeople(visits: Visit[]): string[] {
+  const seen = new Map<string, number>()
+  for (const n of visits.flatMap((v) => v.people ?? [])) seen.set(n, (seen.get(n) ?? 0) + 1)
+  return [...seen].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n)
 }
 
 export interface CountrySites {

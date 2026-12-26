@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
+import { Map as MapLibreMap, MercatorCoordinate, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { UK_NATIONS } from '../../lib/countries'
@@ -26,8 +26,7 @@ const ICON_ZOOM = 5
 const CLOSE_ONLY = ['venue', 'restaurant', 'activity']
 
 export interface GlobeHandle {
-  /** `gentle` leaves the camera alone when it's already closer than the whole country. */
-  showCountry: (code: string, gentle?: boolean) => void
+  showCountry: (code: string) => void
   showWorld: () => void
   showPoint: (p: Point) => void
 }
@@ -91,16 +90,62 @@ function worldLevel(map: MapLibreMap, flat = isFlat(map)): number {
   return Math.log2((flat ? Math.max(el.clientWidth, el.clientHeight) : mapSize(map) * 0.86 * Math.PI) / 512)
 }
 
-// `lift` moves the target up, clear of a card at the bottom.
-function flyTo(map: MapLibreMap, view: View, lift = false, gentle = false) {
-  const fit = Math.log2(((lift ? 0.5 : 0.75) * mapSize(map) * 360) / (512 * view.span))
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** The part of the map nothing covers: between the heading and the card on a phone, all of it when the card has a corner. */
+function clearSpace(map: MapLibreMap) {
+  const el = map.getContainer()
+  const box = el.getBoundingClientRect()
+  const page = el.closest('.globe-page')
+  let [top, bottom] = [0, box.height]
+  if (page && box.width < 1000) {
+    const above = page.querySelector('.view-switch')?.getBoundingClientRect().bottom ?? box.top
+    const below = page.querySelector('.country-card')?.getBoundingClientRect().top ?? box.bottom
+    if (below - above > 120) [top, bottom] = [above - box.top, below - box.top]
+  }
+  return { width: box.width, height: bottom - top, up: box.height / 2 - (top + bottom) / 2 }
+}
+
+function flyTo(map: MapLibreMap, view: View) {
+  const fit = Math.log2((0.75 * mapSize(map) * 360) / (512 * view.span))
   const level = Math.min(13, Math.max(worldLevel(map) + 0.6, fit))
-  if (gentle && levelZoom(map) > level) return
-  map.flyTo({
-    ...spot(isFlat(map), view.lng, view.lat, level),
-    offset: [0, lift ? -map.getContainer().clientHeight * 0.2 : 0],
-    duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200,
-  })
+  map.flyTo({ ...spot(isFlat(map), view.lng, view.lat, level), duration: calm() ? 0 : 1200 })
+}
+
+/** Where a box of longitudes and latitudes lands on the flat map, which bends it: its middle, and its size with the world as 1. */
+function flatBox([w, s, e, n]: [number, number, number, number]) {
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let i = 0; i <= 4; i++) {
+    for (let j = 0; j <= 4; j++) {
+      const at = MercatorCoordinate.fromLngLat(toFlat(w + ((e - w) * i) / 4, s + ((n - s) * j) / 4))
+      xs.push(at.x)
+      ys.push(at.y)
+    }
+  }
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  return { center: new MercatorCoordinate((x0 + x1) / 2, (y0 + y1) / 2).toLngLat(), width: x1 - x0, height: y1 - y0 }
+}
+
+/** Puts something in the middle of the clear space, as big as fits. */
+function frame(map: MapLibreMap, view: View) {
+  const clear = clearSpace(map)
+  const share = clear.width < 1000 ? 0.8 : 0.66 // room for the card in the corner
+  const { lng, lat, span } = view
+  const move = { offset: [0, -clear.up] as [number, number], duration: calm() ? 0 : 1200 }
+  if (isFlat(map)) {
+    const box = flatBox(view.bounds ?? [lng - span / 2, Math.max(-89, lat - span / 2), lng + span / 2, Math.min(89, lat + span / 2)])
+    const zoom = Math.log2((share * Math.min(clear.width / box.width, clear.height / box.height)) / 512)
+    map.flyTo({ center: box.center, zoom: Math.min(13, zoom), ...move })
+    return
+  }
+  const [w, h] = view.size ?? [span, span]
+  const fit = Math.log2((share * Math.min(clear.width / w, clear.height / h) * 360) / 512)
+  const level = Math.min(13, Math.max(worldLevel(map) + 0.2, fit))
+  // Moved up the screen, it's no longer the middle of the globe, and the middle's latitude sets the scale.
+  const radius = (512 * 2 ** level) / (2 * Math.PI)
+  const middle = lat - (Math.asin(Math.max(-0.9, Math.min(0.9, clear.up / radius))) * 180) / Math.PI
+  map.flyTo({ center: [lng, lat], zoom: level + latZoom(Math.max(-85, middle)), ...move })
 }
 
 const points = (rows: { id: string; lat: number | null; lng: number | null; name: string; icon: string; kind?: string; codes?: string }[], flat = false) => ({
@@ -365,7 +410,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         source: 'countries',
         filter: inFocus,
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': focusColour, 'line-width': byZoom(4, 12), 'line-blur': byZoom(3, 10), 'line-opacity': 0.5 },
+        paint: { 'line-color': focusColour, 'line-width': byZoom(2, 11), 'line-blur': byZoom(1.5, 9), 'line-opacity': 0.5 },
       },
       {
         id: 'focus-line',
@@ -373,7 +418,7 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         source: 'countries',
         filter: inFocus,
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': focusColour, 'line-width': byZoom(1, 2.5) },
+        paint: { 'line-color': focusColour, 'line-width': byZoom(0.7, 2.4) },
       },
       {
         id: 'pin',
@@ -476,7 +521,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
         return
       }
       const at = countryAt(world, lng, lat)
-      if (levelZoom(map) < worldLevel(map) + 0.45) {
+      if (!now.focus && levelZoom(map) < worldLevel(map) + 0.45) {
         const near = at ? world.shapes.features.find((f) => f.properties.code === at) : null
         const view = near && CONTINENTS[near.properties.continent]
         if (view) flyTo(map, view)
@@ -558,15 +603,18 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
     ready?.getSource<GeoJSONSource>('pin')?.setData(pinPoint(pin, flat))
   }, [ready, pin, flat])
 
+  // On the next frame, once the card is there to be measured.
+  const framed = (view: View) => requestAnimationFrame(() => mapRef.current && frame(mapRef.current, view))
+
   useImperativeHandle(
     ref,
     () => ({
-      showCountry: (code, gentle) => {
+      showCountry: (code) => {
         const view = world && countryView(world, code)
-        if (view && mapRef.current) flyTo(mapRef.current, view, true, gentle)
+        if (view) framed(view)
       },
       showPoint: (p) => {
-        if (mapRef.current) flyTo(mapRef.current, { ...p, span: 4 }, true)
+        framed({ ...p, span: 4 })
       },
       showWorld: () => {
         const map = mapRef.current

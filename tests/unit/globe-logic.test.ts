@@ -7,15 +7,15 @@ import citiesText from '../../src/features/globe/cities.json?raw'
 import { readCities, searchCities } from '../../src/features/globe/cities'
 import { readHits, readReply, reverseLookup, searchEverywhere } from '../../src/lib/geocode'
 import { fromFlat, toFlat } from '../../src/features/globe/flat'
-import { changeMark, countBeen, countriesFrom, flaggedCodes, parseYears, pinnedNotes, sitesByCountry, splitUk, wantedCodes } from '../../src/features/globe/logic'
+import { changeMark, countBeen, countriesFrom, flaggedCodes, knownPeople, parsePeople, parseYears, peopleText, pinnedNotes, sitesByCountry, splitUk, visitsTo, wantedCodes, yearsOf } from '../../src/features/globe/logic'
 import { buildWorld, CONTINENTS, countryAt, countryView } from '../../src/features/globe/world'
-import type { CountryItem, LogPlace, Mark, Site } from '../../src/features/globe/types'
+import type { CountryItem, LogPlace, Mark, Site, Visit } from '../../src/features/globe/types'
 import type { Note } from '../../src/features/notes/types'
 
 const items: CountryItem[] = ['AT', 'LI', 'GL'].map((c) => ({ id: `id-${c}`, item_key: c, extra: { un: c !== 'GL' } }))
 const mark = (c: string, state: Mark['state'], years: number[] = []): Mark => ({ id: `m-${c}`, list_item_id: `id-${c}`, state, years })
 const place = (country_code: string | null, years: number[]): LogPlace => ({
-  id: 'p', name: 'Made-up town', kind: 'town', country_code, lat: 1, lng: 1, years, note: null,
+  id: 'p', name: 'Made-up town', kind: 'town', country_code, lat: 1, lng: 1, years, note: null, times_about: null,
 })
 
 describe('years', () => {
@@ -187,5 +187,28 @@ describe('UNESCO sites', () => {
     expect(extras.length).toBeGreaterThan(1200)
     const known = new Set([...COUNTRIES, ...UK_NATIONS].map(([c]) => c))
     expect(extras.flatMap((e) => e.countries).filter((c) => !known.has(c) || c === 'GB')).toEqual([])
+  })
+})
+
+describe('visits', () => {
+  const visit = (id: string, visited_on: string | null, people: string[] | null = null, others: number | null = null): Visit => ({
+    id, place_id: 'p', visited_on, date_kind: visited_on ? 'day' : null, people, others, note: null,
+  })
+  const visits = [visit('a', '1998-01-01', ['Maya']), visit('b', null), visit('c', '2022-09-03', ['Tom', 'Maya']), visit('d', '2022-01-01')]
+  it('puts the latest first and the undated last', () => {
+    expect(visitsTo([...visits, { ...visit('x', '2023-01-01'), place_id: 'q' }], 'p').map((v) => v.id)).toEqual(['c', 'd', 'a', 'b'])
+    expect(yearsOf(visits)).toEqual([1998, 2022])
+  })
+  it('says who was there', () => {
+    expect(peopleText({ people: ['Maya', 'Tom'], others: 11 })).toBe('Maya, Tom and 11 others')
+    expect(peopleText({ people: ['Maya', 'Tom'], others: null })).toBe('Maya and Tom')
+    expect(peopleText({ people: ['Maya'], others: null })).toBe('Maya')
+    expect(peopleText({ people: [], others: 1 })).toBe('1 other')
+    expect(peopleText({ people: [], others: null })).toBe('On my own')
+    expect(peopleText({ people: null, others: null })).toBe('')
+  })
+  it('keeps one spelling for each person', () => {
+    expect(knownPeople(visits)).toEqual(['Maya', 'Tom'])
+    expect(parsePeople(' maya , Andy and Tom, maya,', ['Maya', 'Tom'])).toEqual(['Maya', 'Andy', 'Tom'])
   })
 })
