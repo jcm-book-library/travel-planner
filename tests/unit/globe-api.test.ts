@@ -25,6 +25,13 @@ it('still loads places when P005_visits.sql has not been run', async () => {
   ])
 })
 
+it('still loads places when the visits table is not open to the app', async () => {
+  reply.log_visits = { data: null, error: { code: '42501', message: 'permission denied for table log_visits' } }
+  const g = await loadGlobe()
+  expect(g.visits).toBeNull()
+  expect(g.places).toHaveLength(1)
+})
+
 it('any other problem with the visits is an error', async () => {
   reply.log_visits = { data: null, error: { code: '500', message: 'broken' } }
   await expect(loadGlobe()).rejects.toBeTruthy()
