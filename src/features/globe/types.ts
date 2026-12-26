@@ -1,5 +1,7 @@
 // Rows from supabase/planner/P001_globe.sql, cut down to what the globe uses.
 
+import type { RoughDate } from '../../lib/dates'
+
 export const PLACE_KINDS = ['city', 'town', 'site', 'venue', 'nature', 'home', 'other'] as const
 export type PlaceKind = (typeof PLACE_KINDS)[number]
 
@@ -21,7 +23,20 @@ export interface LogPlace {
   country_code: string | null
   lat: number | null
   lng: number | null
+  /** Worked out from the visits. */
   years: number[]
+  note: string | null
+  /** "Been about 7 times", when that's more than the visits I've written down. */
+  times_about: number | null
+}
+
+/** One time I was at a place (table `log_visits`). */
+export interface Visit extends RoughDate {
+  id: string
+  place_id: string
+  /** Null when not said; empty with no others means on my own. */
+  people: string[] | null
+  others: number | null
   note: string | null
 }
 

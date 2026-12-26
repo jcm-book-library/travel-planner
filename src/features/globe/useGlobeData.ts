@@ -6,8 +6,18 @@ import { cachedNotes } from '../notes/cache'
 import { listMyNotes } from '../notes/notesApi'
 import type { Note } from '../notes/types'
 import { insertRow, loadGlobe, softDelete, updateRow, type GlobeRows } from './globeApi'
-import { countriesFrom } from './logic'
-import type { LogPlace, Mark, MarkChange } from './types'
+import { countriesFrom, yearsOf } from './logic'
+import type { LogPlace, Mark, MarkChange, Visit } from './types'
+
+export const newVisit = (place_id: string): Visit => ({
+  id: crypto.randomUUID(),
+  place_id,
+  visited_on: null,
+  date_kind: null,
+  people: null,
+  others: null,
+  note: null,
+})
 
 interface Data extends GlobeRows {
   notes: Note[]
@@ -21,7 +31,13 @@ const localItems = () =>
     item_key: code,
     extra: { un: code.length === 2 && !NOT_UN.has(code) },
   }))
-const empty = (): Data => ({ items: isConfigured ? [] : localItems(), marks: [], places: [], been: [], notes: [] })
+const empty = (): Data => ({ items: isConfigured ? [] : localItems(), marks: [], places: [], been: [], visits: [], notes: [] })
+
+/** The place's years follow its visits, as they do in the database. */
+function withVisits(d: Data, visits: Visit[], placeId: string): Data {
+  const years = yearsOf(visits.filter((v) => v.place_id === placeId))
+  return { ...d, visits, places: d.places.map((p) => (p.id === placeId ? { ...p, years } : p)) }
+}
 
 // Kept between visits to the tab; without a database it is the only copy.
 let cache: { userId: string; data: Data } | null = null
@@ -82,6 +98,7 @@ export function useGlobeData() {
     [reload],
   )
 
+  const ready = data.visits !== null
   const actions = useMemo(
     () => ({
       /** Tick, change or (with null) clear a country. */
@@ -106,22 +123,43 @@ export function useGlobeData() {
         )
       },
       savePlace: (place: LogPlace, isNew: boolean) => {
-        const { id, ...rest } = place
+        const { id, times_about, years, ...rest } = place
+        // Before P005 has been run, a place has only its years.
+        const fields = ready ? { ...rest, times_about } : { ...rest, years }
+        // Years typed on a new place are its first visits.
+        const visits: Visit[] = isNew && ready ? years.map((y) => ({ ...newVisit(id), visited_on: `${y}-01-01`, date_kind: 'year' })) : []
         return commit(
-          () => (isNew ? insertRow('log_places', place) : updateRow('log_places', id, rest)),
+          async () => {
+            if (!isNew) return updateRow('log_places', id, fields)
+            await insertRow('log_places', { id, ...fields })
+            if (visits.length) await insertRow('log_visits', visits)
+          },
           (d) => ({
             ...d,
             places: [...d.places.filter((p) => p.id !== id), place].sort((a, b) => a.name.localeCompare(b.name)),
+            visits: d.visits && [...d.visits, ...visits],
           }),
         )
       },
+      saveVisit: (visit: Visit, isNew: boolean) => {
+        const { id, ...rest } = visit
+        return commit(
+          () => (isNew ? insertRow('log_visits', [visit]) : updateRow('log_visits', id, rest)),
+          (d) => withVisits(d, [...(d.visits ?? []).filter((v) => v.id !== id), visit], visit.place_id),
+        )
+      },
+      removeVisit: (visit: Visit) =>
+        commit(
+          () => softDelete('log_visits', visit.id),
+          (d) => withVisits(d, (d.visits ?? []).filter((v) => v.id !== visit.id), visit.place_id),
+        ),
       removePlace: (id: string) =>
         commit(
           () => softDelete('log_places', id),
           (d) => ({ ...d, places: d.places.filter((p) => p.id !== id) }),
         ),
     }),
-    [commit],
+    [commit, ready],
   )
 
   return { data, loaded, loadFailed, reload, ...actions }

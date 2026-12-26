@@ -10,16 +10,18 @@ import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
 import LayerDots, { type Layer } from './LayerDots'
 import LookButton from './LookButton'
-import { changeMark, pinnedNotes } from './logic'
+import { changeMark, knownPeople, pinnedNotes, visitsTo } from './logic'
 import PinPicker from './PinPicker'
 import PlaceEditor from './PlaceEditor'
+import PlaceView from './PlaceView'
 import SiteCard from './SiteCard'
 import SiteList from './SiteList'
 import SitesHere from './SitesHere'
-import type { LogPlace, Pin, Site } from './types'
+import type { LogPlace, Pin, Site, Visit } from './types'
 import { useBeen } from './useBeen'
-import { useGlobeData } from './useGlobeData'
+import { newVisit, useGlobeData } from './useGlobeData'
 import { useSites } from './useSites'
+import VisitEditor from './VisitEditor'
 
 const LOOK_KEY = 'tp_globe_look'
 const VIEW_KEY = 'tp_globe_view'
@@ -49,6 +51,7 @@ const newPlace = (from: Partial<LogPlace>): LogPlace => ({
   lng: null,
   years: [],
   note: null,
+  times_about: null,
   ...from,
 })
 const fromPin = ({ label, ...pin }: Pin) => newPlace({ ...pin, name: label })
@@ -56,6 +59,8 @@ const fromSearch = ({ name, kind, country_code, lat, lng }: Found) => newPlace({
 
 type Open =
   | { what: 'country'; code: string }
+  | { what: 'view'; id: string }
+  | { what: 'visit'; visit: Visit; isNew: boolean }
   | { what: 'place'; place: LogPlace; isNew: boolean }
   | { what: 'add'; country: string | null; added?: string }
   | { what: 'pin' }
@@ -67,7 +72,7 @@ type Open =
   | null
 
 export default function GlobePage() {
-  const { data, loaded, loadFailed, reload, setMark, savePlace, removePlace } = useGlobeData()
+  const { data, loaded, loadFailed, reload, setMark, savePlace, removePlace, saveVisit, removeVisit } = useGlobeData()
   const online = useOnline()
   const navigate = useNavigate()
   const globe = useRef<GlobeHandle>(null)
@@ -94,13 +99,11 @@ export default function GlobePage() {
     setOpen({ what: 'add', country })
   }
   const openNote = (id: string) => navigate('/notes', { state: { openNote: id } })
-  const openPlace = (id: string) => {
-    const place = data.places.find((p) => p.id === id)
-    if (place) setOpen({ what: 'place', place, isNew: false })
-  }
-  const showCountry = (c: string, gentle = false) => {
+  const openPlace = (id: string) => setOpen({ what: 'view', id })
+  const viewing = open?.what === 'view' ? data.places.find((p) => p.id === open.id) : undefined
+  const showCountry = (c: string) => {
     setOpen({ what: 'country', code: c })
-    globe.current?.showCountry(c, gentle)
+    globe.current?.showCountry(c)
   }
   function chooseLook(next: Look) {
     setLook(next)
@@ -127,7 +130,7 @@ export default function GlobePage() {
   const mark = item && data.marks.find((m) => m.list_item_id === item.id)
 
   return (
-    <section className={flat ? 'page globe-page is-flat' : 'page globe-page'}>
+    <section className={['page globe-page', flat && 'is-flat', (code || site || open?.what === 'spot') && 'has-card'].filter(Boolean).join(' ')}>
       <GlobeMap
         ref={globe}
         look={flat ? 'plain' : look}
@@ -144,7 +147,7 @@ export default function GlobePage() {
         seen={seen}
         wanted={wanted}
         onSites={tapSites}
-        onCountry={(c) => showCountry(c, true)}
+        onCountry={showCountry}
         onPlace={openPlace}
         onNote={openNote}
       />
@@ -269,11 +272,38 @@ export default function GlobePage() {
           onClose={close}
         />
       )}
+      {viewing && (
+        <PlaceView
+          key={viewing.id}
+          place={viewing}
+          country={codeOf(viewing)}
+          visits={data.visits && visitsTo(data.visits, viewing.id)}
+          lockedReason={offlineReason}
+          onVisit={(visit) => setOpen({ what: 'visit', visit, isNew: false })}
+          onAdd={() => setOpen({ what: 'visit', visit: newVisit(viewing.id), isNew: true })}
+          onEdit={() => setOpen({ what: 'place', place: viewing, isNew: false })}
+          onClose={close}
+        />
+      )}
+      {open?.what === 'visit' && (
+        <VisitEditor
+          key={open.visit.id}
+          visit={open.visit}
+          isNew={open.isNew}
+          placeName={data.places.find((p) => p.id === open.visit.place_id)?.name ?? ''}
+          known={knownPeople(data.visits ?? [])}
+          lockedReason={offlineReason}
+          onSave={(v) => saveVisit(v, open.isNew)}
+          onDelete={() => removeVisit(open.visit)}
+          onClose={() => openPlace(open.visit.place_id)}
+        />
+      )}
       {open?.what === 'place' && (
         <PlaceEditor
           key={open.place.id}
           place={open.place}
           isNew={open.isNew}
+          hasVisits={data.visits !== null}
           lockedReason={offlineReason}
           onSave={async (p) => {
             await savePlace(p, open.isNew)
@@ -282,6 +312,7 @@ export default function GlobePage() {
           onDelete={() => removePlace(open.place.id)}
           onClose={() => {
             if (saved.current) setOpen({ what: 'add', country: addCountry.current, added: saved.current })
+            else if (!open.isNew) openPlace(open.place.id) // gone if it was just deleted
             else close()
             saved.current = null
           }}

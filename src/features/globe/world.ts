@@ -22,6 +22,10 @@ export interface View {
   lng: number
   lat: number
   span: number
+  /** Its width and height in the same degrees, when they're worth fitting separately. */
+  size?: [number, number]
+  /** West, south, east, north. */
+  bounds?: [number, number, number, number]
 }
 
 export const CONTINENTS: Record<string, View> = {
@@ -98,7 +102,7 @@ const polygons = (f: Shape): Position[][][] =>
 
 // Frames the biggest piece, so France isn't framed with its far-off islands.
 function viewOf(f: Shape): View {
-  let best = { size: -1, lng: 0, lat: 0, span: 0 }
+  let best = { size: -1, lng: 0, lat: 0, span: 0, box: [0, 0] as [number, number], bounds: [0, 0, 0, 0] as [number, number, number, number] }
   for (const [ring] of polygons(f)) {
     const xs = ring.map((p) => p[0])
     const ys = ring.map((p) => p[1])
@@ -106,9 +110,9 @@ function viewOf(f: Shape): View {
     const lat = (s + n) / 2
     const width = (e - w) * Math.cos((lat * Math.PI) / 180)
     const size = width * (n - s)
-    if (size > best.size) best = { size, lng: (w + e) / 2, lat, span: Math.max(width, n - s) }
+    if (size > best.size) best = { size, lng: (w + e) / 2, lat, span: Math.max(width, n - s), box: [width, n - s], bounds: [w, s, e, n] }
   }
-  return { lng: best.lng, lat: best.lat, span: best.span }
+  return { lng: best.lng, lat: best.lat, span: best.span, size: best.box, bounds: best.bounds }
 }
 
 export function countryView(world: World, code: string): View | null {

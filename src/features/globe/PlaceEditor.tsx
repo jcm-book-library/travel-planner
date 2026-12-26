@@ -10,15 +10,18 @@ import YearsField from './YearsField'
 interface Props {
   place: LogPlace
   isNew: boolean
+  /** Visits hold the dates, so years are only typed on a new place (or before P005 has been run). */
+  hasVisits: boolean
   lockedReason: string | null
   onSave: (p: LogPlace) => Promise<void>
   onDelete: () => Promise<void>
   onClose: () => void
 }
 
-export default function PlaceEditor({ place, isNew, lockedReason, onSave, onDelete, onClose }: Props) {
+export default function PlaceEditor({ place, isNew, hasVisits, lockedReason, onSave, onDelete, onClose }: Props) {
   const [draft, setDraft] = useState(place)
   const [years, setYears] = useState(formatYears(place.years))
+  const [times, setTimes] = useState(place.times_about ? String(place.times_about) : '')
   const [badYears, setBadYears] = useState(false)
   const [picking, setPicking] = useState<'country' | 'pin' | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -46,7 +49,7 @@ export default function PlaceEditor({ place, isNew, lockedReason, onSave, onDele
     setError(name ? null : 'Give the place a name.')
     if (!name || !parsed) return
     void run(
-      () => onSave({ ...draft, name, years: parsed, note: draft.note?.trim() || null }),
+      () => onSave({ ...draft, name, years: parsed, note: draft.note?.trim() || null, times_about: Number(times) || null }),
       "Couldn't save that place. Try again.",
     )
   }
@@ -99,7 +102,21 @@ export default function PlaceEditor({ place, isNew, lockedReason, onSave, onDele
         <label htmlFor="place-name">Name</label>
         <input id="place-name" className="field" value={draft.name} onChange={(e) => set({ name: e.target.value })} />
 
-        <YearsField id="place-years" value={years} bad={badYears} onChange={setYears} />
+        {(isNew || !hasVisits) && <YearsField id="place-years" value={years} bad={badYears} onChange={setYears} />}
+
+        {hasVisits && (
+          <>
+            <label htmlFor="place-times">About how many times?</label>
+            <input
+              id="place-times"
+              className="field"
+              inputMode="numeric"
+              placeholder="e.g. 7 (optional)"
+              value={times}
+              onChange={(e) => setTimes(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
+          </>
+        )}
 
         <span className="group-label">Kind</span>
         <div className="chips chips-wrap" role="group" aria-label="Kind">

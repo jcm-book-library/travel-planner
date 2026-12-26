@@ -7,10 +7,10 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
-- **Next:** build `docs/trips.md` in its order: visits first. The owner is holding off the big photo sessions until trips exist.
+- **Next:** trips (step 2 of `docs/trips.md`). The owner is holding off the big photo sessions until trips exist.
 - **Main page, flat map, unable, shrinking pins:** merged 25 Dec 26, `P004_unable.sql` has been run, and the owner is happy with it on the iPhone.
-- **Focus on a tapped country:** same branch. `focus` on `GlobeMap` draws the outline and a veil over every other country.
-- **UNESCO sites:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Needs `supabase/planner/seed/S003_unesco.sql`**; without it nothing about UNESCO shows and the rest works.
+- **Focus on a tapped country, UNESCO sites:** merged 26 Dec 26, `S003_unesco.sql` has been run.
+- **Visits, and a smaller country card:** built on branch `claude/pensive-fermi-52m28l`, not merged. **Needs `supabase/planner/P005_visits.sql`**; without it places still open and save, but visits say they need one more step.
 - **Trips design:** `docs/trips.md`, seen and approved by the owner (26 Dec 26). The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
 - **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). The main page is built; the trip screens are not.
 - **People:** settled, a few names plus a number for the rest.
@@ -32,6 +32,8 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Flat map** (`flat.ts`): the map library only draws Mercator, so points are moved to where Equal Earth puts them. Anything read back from the map goes through `fromFlat`.
 - `GlobeMap` starts a new map for each view and colour scheme; reusing one crashed when switching.
 - `changeMark` in `logic.ts` works out what a tick becomes. `next_trip` and `unable` sit beside been/want; state `none` means only a flag is set.
+- **Visits:** `log_visits`, one row per time at a place. `log_places.years` is worked out from them by a trigger, so `my_countries` didn't change; the app never writes years once P005 has been run. Rough dates are `visited_on` + `date_kind`, read and shown by `parseWhen` and `formatWhen` in `lib/dates.ts`.
+- **Framing:** `frame` in `GlobeMap.tsx` puts a country in the space the card leaves (above it on a phone, the whole map on a laptop, where the card sits in the corner). It measures the card on the page, so its size can change freely.
 - **UNESCO sites:** `useSites.ts` loads the list once (two pages, as Supabase gives 1,000 rows at most). Ticks are `marks`, like countries, and don't tick the country. `extra.countries` says which countries a site is listed under. To refresh the list each year (new sites are added around July), follow the steps at the top of `tools/build-unesco.mjs` and have the owner run the new SQL.
 - **iPhone status bar:** iOS blurs what sits just below it, so page tops use `--safe-top` (`tokens.css`), not the safe area itself.
 - **Who's been where:** `useBeen.ts` works out been, want, next and the counts for the Globe and Insights.

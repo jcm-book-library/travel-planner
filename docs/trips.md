@@ -1,6 +1,6 @@
 # Trips, visits and memories: the design (26 Dec 26)
 
-> **Approved by the owner, 26 Dec 26.** Nothing here is built and there is no SQL yet. Screens: the "trips" row of the mock-ups linked in `docs/handover.md`. All examples are made up.
+> **Approved by the owner, 26 Dec 26.** Step 1 (visits) is built; trips and memories are not. Screens: the "trips" row of the mock-ups linked in `docs/handover.md`. All examples are made up.
 
 ## In plain words
 - A **place** is somewhere I've been, once, however many times I went. This is what I've already added.
@@ -39,7 +39,7 @@
 Either way every row is private to the owner, with the usual two-user check before any SQL is handed over. Sharing a trip with someone would not share its people, visits or memories until that is designed.
 
 ## Building order
-1. Visits: rough dates, previous visits, "about how many times".
+1. **Built 26 Dec 26.** Visits: rough dates, previous visits, "about how many times".
 2. Trips: make one, the list by year, the trip page, the yellow dot and routes on the globe.
 3. Memories.
 

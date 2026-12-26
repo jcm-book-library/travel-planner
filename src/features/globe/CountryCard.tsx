@@ -36,6 +36,9 @@ export default function CountryCard({ code, been, mark, places, notes, sites, lo
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [editingYears, setEditingYears] = useState(false)
+  const [showing, setShowing] = useState(false)
+  const listed = places.length + notes.length
   const locked = lockedReason !== null || busy
 
   async function change(next: MarkChange | null) {
@@ -90,10 +93,18 @@ export default function CountryCard({ code, been, mark, places, notes, sites, lo
             {been && !ticked && ' (from your places or trips)'}
             {been && going && ' · going back next trip'}
             {unable && ' · unable to go for now'}
+            {ticked && !editingYears && (
+              <>
+                {' · '}
+                <button type="button" className="line-link" onClick={() => setEditingYears(true)}>
+                  {mark.years.length ? 'Edit years' : 'Add years'}
+                </button>
+              </>
+            )}
           </p>
         </div>
-        <button type="button" className="btn-link" onClick={onClose}>
-          Close
+        <button type="button" className="card-close" aria-label="Close" onClick={onClose}>
+          ✕
         </button>
       </div>
 
@@ -162,7 +173,7 @@ export default function CountryCard({ code, been, mark, places, notes, sites, lo
         </div>
       )}
 
-      {ticked && !confirming && (
+      {ticked && !confirming && editingYears && (
         <form
           className="years-form"
           onSubmit={(e) => {
@@ -179,24 +190,27 @@ export default function CountryCard({ code, been, mark, places, notes, sites, lo
         </form>
       )}
 
-      {sites && (
-        <ul className="card-list">
-          <li>
-            <button type="button" onClick={onSites}>
-              <span className="swatch swatch-unesco" /> UNESCO sites{' '}
-              <span className="muted">
-                {sites.seen} of {sites.sites.length}
-              </span>
-            </button>
-          </li>
-        </ul>
-      )}
+      <div className="card-links">
+        {sites && (
+          <button type="button" onClick={onSites}>
+            <span className="swatch swatch-unesco" />
+            UNESCO{' '}
+            <span className="muted">
+              {sites.seen} of {sites.sites.length}
+            </span>
+          </button>
+        )}
+        {listed > 0 && (
+          <button type="button" aria-expanded={showing} onClick={() => setShowing(!showing)}>
+            {!notes.length ? 'Places' : places.length ? 'Places & notes' : 'Notes'} <span className="muted">{listed}</span> {showing ? '▴' : '▾'}
+          </button>
+        )}
+        <button type="button" aria-label="+ Add a city or place here" disabled={locked} onClick={onAdd}>
+          + Add
+        </button>
+      </div>
 
-      <button type="button" className="btn-link" disabled={locked} onClick={onAdd}>
-        + Add a city or place here
-      </button>
-
-      {places.length + notes.length > 0 && (
+      {showing && (
         <ul className="card-list">
           {places.map((p) => (
             <li key={p.id}>

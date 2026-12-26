@@ -36,6 +36,7 @@ Three lists, the same way as the owner's other apps:
 - Next trip is ticked by hand for now; later it could come from a planned trip.
 
 ### Tapping a country (Owner, built 26 Dec 26)
+- The country gets the room (Owner): it's framed in the clear space, with a small card below on the phone and in the bottom corner on the laptop. Years and places are a tap away.
 - It zooms to the country, outlines it and dims everything else, with the same card below. Closing the card brings the rest back.
 - Its UNESCO sites all show as rings while it's in focus. Where several are on top of each other, a tap lists them (Owner).
 

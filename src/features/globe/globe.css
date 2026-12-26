@@ -444,3 +444,162 @@
     display: none;
   }
 }
+
+.place-title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.place-line {
+  margin: 0 0 16px;
+}
+
+.keep-lines {
+  display: block;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.latest-visit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--been);
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.latest-visit > strong {
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.latest-label {
+  color: var(--been);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.previous-head {
+  margin: 14px 0 0;
+  font-size: 1.05rem;
+}
+
+.previous-head button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.visit-list {
+  margin: 0;
+}
+
+.visit-list button {
+  display: flex;
+  gap: 12px;
+}
+
+.visit-list strong {
+  flex: none;
+  width: 96px;
+}
+
+/* The country gets the room: a small card, with the rest a tap away. */
+.country-card {
+  padding: 10px 14px;
+}
+
+.card-head h2 {
+  font-size: 1.15rem;
+}
+
+.card-head p {
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+
+.country-card .globe-row > .btn {
+  min-height: 44px;
+  padding: 4px;
+  font-size: 0.88rem;
+}
+
+.card-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -4px -8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.line-link {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--want);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.card-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.card-links button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (max-width: 999px) {
+  .country-card {
+    max-height: 42vh;
+  }
+
+  /* My totals can wait while I'm looking at one country. */
+  .has-card .globe-counts {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  .has-card .globe-controls {
+    right: auto;
+    left: 24px;
+    width: 340px;
+    margin: 0;
+    padding: 0 0 20px;
+  }
+}
