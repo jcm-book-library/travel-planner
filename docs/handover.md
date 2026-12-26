@@ -7,13 +7,13 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
-- **Next:** trips (step 2 of `docs/trips.md`). The owner is holding off the big photo sessions until trips exist.
+- **Trips (step 2 of `docs/trips.md`):** built on branch `claude/pensive-fermi-52m28l`, not merged. **Needs `supabase/planner/P006_trips.sql`**; without it the Trips tab says so and everything else works. **Next:** memories (step 3), once the owner has tried trips. The photo evenings can start now.
 - **Main page, flat map, unable, shrinking pins:** merged 25 Dec 26, `P004_unable.sql` has been run, and the owner is happy with it on the iPhone.
 - **Focus on a tapped country, UNESCO sites:** merged 26 Dec 26, `S003_unesco.sql` has been run.
 - **Visits, and a smaller country card:** merged 26 Dec 26. The laptop then said "Couldn't load your places" because P005 did not open `log_visits` to the app. The owner ran the missing grant and it works; P005 now includes it.
 - **New tables need a `grant`:** since 30 Oct 26 Supabase doesn't open new tables to the app by itself. Every new planner table needs `grant select, insert, update on <table> to authenticated;`, and local test databases must not grant by default, or they hide it.
 - **Trips design:** `docs/trips.md`, seen and approved by the owner (26 Dec 26). The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
-- **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). The main page is built; the trip screens are not.
+- **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). All built except memories.
 - **People:** settled, a few names plus a number for the rest.
 - **On hold:** the other lists (capitals, sports) and stats, until the direction discussion (`docs/plan.md`).
 - **Database:** travel-app `0001`, `0002`, then `P001`, `P002` have been run. `supabase/planner/seed/S001_countries.sql` has been run too, and ticking a country works on the owner's iPhone (24 Dec 26). Tested on a throwaway Postgres with a two-user check.
@@ -34,6 +34,9 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - `GlobeMap` starts a new map for each view and colour scheme; reusing one crashed when switching.
 - `changeMark` in `logic.ts` works out what a tick becomes. `next_trip` and `unable` sit beside been/want; state `none` means only a flag is set.
 - **Visits:** `log_visits`, one row per time at a place. `log_places.years` is worked out from them by a trigger, so `my_countries` didn't change; the app never writes years once P005 has been run. Rough dates are `visited_on` + `date_kind`, read and shown by `parseWhen` and `formatWhen` in `lib/dates.ts`.
+- **Trips** (`src/features/trips/`): a past trip is an archived row in the shared `trips` plus `trip_details`; its stops are `log_visits` with `trip_id` and `trip_sort`. Saved and deleted only through `save_trip` and `delete_trip`, so a trip and its stops never part. A stop without its own date or people takes the trip's (`whenOf`, `peopleOf`).
+- **No double counting:** a new stop takes over a visit already written down for that place and time (`matchStops`). Taking a stop off, or deleting the trip, keeps visits with something of their own and drops the rest (`releaseStops`, `clear_trip_stops`; keep the two the same).
+- **P005 must not be run after P006:** it stops itself if tried.
 - **Framing:** `frame` in `GlobeMap.tsx` puts a country in the space the card leaves (above it on a phone, the whole map on a laptop, where the card sits in the corner). It measures the card on the page, so its size can change freely.
 - **UNESCO sites:** `useSites.ts` loads the list once (two pages, as Supabase gives 1,000 rows at most). Ticks are `marks`, like countries, and don't tick the country. `extra.countries` says which countries a site is listed under. To refresh the list each year (new sites are added around July), follow the steps at the top of `tools/build-unesco.mjs` and have the owner run the new SQL.
 - **iPhone status bar:** iOS blurs what sits just below it, so page tops use `--safe-top` (`tokens.css`), not the safe area itself.

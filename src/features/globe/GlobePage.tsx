@@ -5,7 +5,6 @@ import { useOnline } from '../notes/useOutbox'
 import '../notes/notes.css'
 import AddPlace from './AddPlace'
 import BeenList from './BeenList'
-import type { Found } from './cities'
 import CountryCard from './CountryCard'
 import GlobeMap, { type GlobeHandle, type Look } from './GlobeMap'
 import LayerDots, { type Layer } from './LayerDots'
@@ -17,8 +16,11 @@ import PlaceView from './PlaceView'
 import SiteCard from './SiteCard'
 import SiteList from './SiteList'
 import SitesHere from './SitesHere'
-import type { LogPlace, Pin, Site, Visit } from './types'
+import { routeOf } from '../trips/logic'
+import TripsHere from '../trips/TripsHere'
+import type { LogPlace, Site, Visit } from './types'
 import { useBeen } from './useBeen'
+import { fromPin, fromSearch } from './newPlace'
 import { newVisit, useGlobeData } from './useGlobeData'
 import { useSites } from './useSites'
 import VisitEditor from './VisitEditor'
@@ -42,21 +44,6 @@ function remember(key: string, value: string) {
   }
 }
 
-const newPlace = (from: Partial<LogPlace>): LogPlace => ({
-  id: crypto.randomUUID(),
-  name: '',
-  kind: 'city',
-  country_code: null,
-  lat: null,
-  lng: null,
-  years: [],
-  note: null,
-  times_about: null,
-  ...from,
-})
-const fromPin = ({ label, ...pin }: Pin) => newPlace({ ...pin, name: label })
-const fromSearch = ({ name, kind, country_code, lat, lng }: Found) => newPlace({ name, kind, country_code, lat, lng })
-
 type Open =
   | { what: 'country'; code: string }
   | { what: 'view'; id: string }
@@ -68,6 +55,7 @@ type Open =
   | { what: 'sites'; country: string | null }
   // `country` is the one in focus, to go back to.
   | { what: 'site'; id: string; country: string | null }
+  | { what: 'trips'; ids: string[] }
   | { what: 'spot'; ids: string[]; country: string | null }
   | null
 
@@ -89,6 +77,11 @@ export default function GlobePage() {
   const { sites, seen, wanted, byCountry, markOf } = useSites(data.marks)
   const site = open?.what === 'site' ? sites.find((s) => s.id === open.id) : undefined
   const markSite = (s: Site, state: 'been' | 'want' | 'none') => setMark(s.id, markOf(s.id), changeMark(markOf(s.id), { state }))
+
+  const trips = data.trips ?? []
+  const routes = useMemo(() => (data.trips ?? []).map((t) => routeOf(t, data.visits ?? [], data.places)), [data.trips, data.visits, data.places])
+  const openTrip = (id: string) => navigate(`/trips/${id}`)
+  const tapTrips = (ids: string[]) => (ids.length === 1 ? openTrip(ids[0]) : setOpen({ what: 'trips', ids }))
 
   const close = () => setOpen(null)
   // After saving a new place, go straight back to the search for the next one.
@@ -130,7 +123,7 @@ export default function GlobePage() {
   const mark = item && data.marks.find((m) => m.list_item_id === item.id)
 
   return (
-    <section className={['page globe-page', flat && 'is-flat', (code || site || open?.what === 'spot') && 'has-card'].filter(Boolean).join(' ')}>
+    <section className={['page globe-page', flat && 'is-flat', (code || site || open?.what === 'spot' || open?.what === 'trips') && 'has-card'].filter(Boolean).join(' ')}>
       <GlobeMap
         ref={globe}
         look={flat ? 'plain' : look}
@@ -146,6 +139,8 @@ export default function GlobePage() {
         sites={sites}
         seen={seen}
         wanted={wanted}
+        routes={routes}
+        onRoutes={tapTrips}
         onSites={tapSites}
         onCountry={showCountry}
         onPlace={openPlace}
@@ -219,6 +214,8 @@ export default function GlobePage() {
             onSite={(s) => setOpen({ what: 'site', id: s.id, country: focus })}
             onClose={backToCountry}
           />
+        ) : open?.what === 'trips' ? (
+          <TripsHere trips={trips.filter((t) => open.ids.includes(t.id))} onTrip={openTrip} onClose={close} />
         ) : code ? (
           <CountryCard
             key={`${code}-${mark?.id ?? ''}-${mark?.years.join() ?? ''}`}
@@ -241,9 +238,13 @@ export default function GlobePage() {
           <>
             <LayerDots
               layer={layer}
-              counts={{ been: counts.countries + counts.territories, next: next.length, want: want.length, unable: unable.length, unesco: seen.size }}
+              counts={{ been: counts.countries + counts.territories, next: next.length, want: want.length, unable: unable.length, unesco: seen.size, trips: trips.length }}
               sites={sites.length}
-              onChange={setLayer}
+              onChange={(l) => {
+                setLayer(l)
+                // Turn to where they are.
+                if (l === 'trips') globe.current?.showRoutes()
+              }}
             />
             <div className="globe-row">
               <button type="button" className="btn btn-primary" onClick={() => startAdding(null)}>
@@ -277,7 +278,9 @@ export default function GlobePage() {
           key={viewing.id}
           place={viewing}
           country={codeOf(viewing)}
-          visits={data.visits && visitsTo(data.visits, viewing.id)}
+          visits={data.visits && visitsTo(data.visits, viewing.id, trips)}
+          trips={trips}
+          onTrip={openTrip}
           lockedReason={offlineReason}
           onVisit={(visit) => setOpen({ what: 'visit', visit, isNew: false })}
           onAdd={() => setOpen({ what: 'visit', visit: newVisit(viewing.id), isNew: true })}
@@ -291,7 +294,9 @@ export default function GlobePage() {
           visit={open.visit}
           isNew={open.isNew}
           placeName={data.places.find((p) => p.id === open.visit.place_id)?.name ?? ''}
-          known={knownPeople(data.visits ?? [])}
+          known={knownPeople([...(data.visits ?? []), ...trips])}
+          trips={data.trips}
+          visits={data.visits ?? []}
           lockedReason={offlineReason}
           onSave={(v) => saveVisit(v, open.isNew)}
           onDelete={() => removeVisit(open.visit)}

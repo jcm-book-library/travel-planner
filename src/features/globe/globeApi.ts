@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase'
-import type { BeenCountry, CountryItem, LogPlace, Mark, Site, Visit } from './types'
+import type { DateKind } from '../../lib/dates'
+import type { BeenCountry, CountryItem, LogPlace, Mark, Site, Trip, Visit } from './types'
 
 function client() {
   if (!supabase) throw new Error('Not connected to the database yet.')
@@ -13,12 +14,14 @@ export interface GlobeRows {
   been: BeenCountry[]
   /** Null until P005_visits.sql has been run in full. */
   visits: Visit[] | null
+  /** Null until P006_trips.sql has been run in full. */
+  trips: Trip[] | null
 }
 
 // RLS limits marks, places and the view to my own rows.
 export async function loadGlobe(): Promise<GlobeRows> {
   const db = client()
-  const [items, marks, places, been, visits] = await Promise.all([
+  const [items, marks, places, been, visits, trips] = await Promise.all([
     db.from('list_items').select('id, item_key, extra').eq('list_id', 'countries').is('deleted_at', null),
     db.from('marks').select('*').is('deleted_at', null),
     db
@@ -28,6 +31,7 @@ export async function loadGlobe(): Promise<GlobeRows> {
       .order('name'),
     db.from('my_countries').select('country_code, years'),
     loadVisits(),
+    loadTrips(),
   ])
   const error = items.error ?? marks.error ?? places.error ?? been.error
   if (error) throw error
@@ -39,6 +43,7 @@ export async function loadGlobe(): Promise<GlobeRows> {
     })),
     been: been.data as BeenCountry[],
     visits,
+    trips: visits && trips,
   }
 }
 
@@ -63,7 +68,7 @@ export async function loadSites(): Promise<Site[]> {
   }
 }
 
-// What the database says when a table isn't there, or hasn't been opened to the app. P005 fixes both.
+// What the database says when a table isn't there, or hasn't been opened to the app. P005 and P006 fix both.
 const NO_TABLE = ['42P01', 'PGRST205', '42501']
 
 async function loadVisits(): Promise<Visit[] | null> {
@@ -71,20 +76,63 @@ async function loadVisits(): Promise<Visit[] | null> {
   for (;;) {
     const { data, error } = await client()
       .from('log_visits')
-      .select('id, place_id, visited_on, date_kind, people, others, note')
+      .select('*') // naming trip_id would fail before P006 has been run
       .is('deleted_at', null)
       .order('id')
       .range(all.length, all.length + PAGE - 1)
     if (error && NO_TABLE.includes(error.code)) return null
     if (error) throw error
-    all.push(...(data as Visit[]))
+    all.push(
+      ...(data as Visit[]).map(({ id, place_id, visited_on, date_kind, people, others, note, trip_id, trip_sort }) => ({
+        id, place_id, visited_on, date_kind, people, others, note, trip_id: trip_id ?? null, trip_sort: trip_sort ?? null,
+      })),
+    )
     if (data.length < PAGE) return all
   }
 }
 
+type Details = Pick<Trip, 'purpose' | 'people' | 'others'> & { trip_id: string; date_kind: DateKind | null }
+
+// `trips` is shared with the Companion; what only the Planner knows about a trip is in `trip_details`.
+async function loadTrips(): Promise<Trip[] | null> {
+  const [trips, details] = await Promise.all([
+    client().from('trips').select('id, name, start_date').eq('status', 'archived').is('deleted_at', null),
+    client().from('trip_details').select('trip_id, date_kind, purpose, people, others').is('deleted_at', null),
+  ])
+  if (details.error && NO_TABLE.includes(details.error.code)) return null
+  const error = trips.error ?? details.error
+  if (error) throw error
+  const byTrip = new Map((details.data as Details[]).map((d) => [d.trip_id, d]))
+  return (trips.data as { id: string; name: string; start_date: string | null }[]).map(({ id, name, start_date }) => {
+    const d = byTrip.get(id)
+    return {
+      id,
+      name,
+      visited_on: start_date,
+      date_kind: start_date ? (d?.date_kind ?? 'day') : null, // the Companion's trips have exact dates
+      purpose: d?.purpose ?? null,
+      people: d?.people ?? null,
+      others: d?.others ?? null,
+    }
+  })
+}
+
+/** Saves a trip and its stops, all or nothing. */
+export async function saveTripRows(t: Trip, stops: { id: string; place_id: string }[]): Promise<void> {
+  const { error } = await client().rpc('save_trip', {
+    p_id: t.id, p_name: t.name, p_start: t.visited_on, p_kind: t.date_kind, p_purpose: t.purpose, p_people: t.people, p_others: t.others, p_stops: stops,
+  })
+  if (error) throw error
+}
+
+export async function deleteTripRows(id: string): Promise<void> {
+  const { error } = await client().rpc('delete_trip', { p_id: id })
+  if (error) throw error
+}
+
 type Table = 'marks' | 'log_places' | 'log_visits'
 
-export async function insertRow(table: Table, rows: Mark | Partial<LogPlace> | Visit[]): Promise<void> {
+export async function insertRow(table: Table, rows: Mark | Partial<LogPlace> | Partial<Visit>[]): Promise<void> {
   // An upsert, so trying again after half a save doesn't trip over the half that worked.
   const { error } = await client().from(table).upsert(rows as never)
   if (error) throw error

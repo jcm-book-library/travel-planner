@@ -13,7 +13,8 @@ interface Props {
   added?: string
   places: LogPlace[]
   onPick: (f: Found) => void
-  onCountry: (code: string) => void
+  /** Left out when only a place will do. */
+  onCountry?: (code: string) => void
   onOpen: (id: string) => void
   onPin: () => void
   onClose: () => void
@@ -49,11 +50,11 @@ export default function AddPlace({ country, added, places, onPick, onCountry, on
   const near = useMemo(() => (list ? searchCities(list, text, code) : []), [list, text, code])
   const countries = useMemo(() => {
     const q = fold(text.trim())
-    if (limit || q.length < 2) return []
+    if (!onCountry || limit || q.length < 2) return []
     const named = TICKABLE.map(([c]) => ({ code: c, name: fold(countryName(c)) }))
     const starts = named.filter((c) => c.name.startsWith(q))
     return [...starts, ...named.filter((c) => c.name.includes(` ${q}`))].slice(0, 4)
-  }, [text, limit])
+  }, [text, limit, onCountry])
   const typed = text.trim().length > 1
   const known = (f: Found) => places.find((p) => p.country_code === f.country_code && fold(p.name) === fold(f.name))
 
@@ -79,7 +80,7 @@ export default function AddPlace({ country, added, places, onPick, onCountry, on
   }
 
   return (
-    <Sheet label="Add a country, city or place" onClose={onClose}>
+    <Sheet label={onCountry ? 'Add a country, city or place' : 'Add a place'} onClose={onClose}>
       <div className="sheet-head">
         <button type="button" className="btn-link" onClick={onClose}>
           Close
@@ -95,8 +96,8 @@ export default function AddPlace({ country, added, places, onPick, onCountry, on
         <input
           className="field"
           type="search"
-          aria-label="Country, city or place name"
-          placeholder="Type a country, city or town…"
+          aria-label={onCountry ? 'Country, city or place name' : 'City or place name'}
+          placeholder={onCountry ? 'Type a country, city or town…' : 'Type a city or town…'}
           autoFocus
           autoComplete="off"
           enterKeyHint="search"
@@ -116,7 +117,7 @@ export default function AddPlace({ country, added, places, onPick, onCountry, on
           <ul className="card-list" aria-label="Countries">
             {countries.map((c) => (
               <li key={c.code}>
-                <button type="button" onClick={() => onCountry(c.code)}>
+                <button type="button" onClick={() => onCountry?.(c.code)}>
                   {countryText(c.code)} <span className="muted">country</span>
                 </button>
               </li>

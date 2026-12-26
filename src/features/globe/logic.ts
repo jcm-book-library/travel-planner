@@ -1,6 +1,7 @@
 import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
-import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange, Site, Visit } from './types'
+import { whenOf } from '../trips/logic'
+import type { BeenCountry, CountryItem, LogPlace, Mark, MarkChange, Site, Trip, Visit } from './types'
 
 export const UN_MEMBERS = 193
 const FIRST_YEAR = 1900
@@ -76,15 +77,17 @@ export function flaggedCodes(items: CountryItem[], marks: Mark[], flag: 'next_tr
 }
 
 /** A place's visits, the latest first. The ones without a date go last. */
-export function visitsTo(visits: Visit[], placeId: string): Visit[] {
+export function visitsTo(visits: Visit[], placeId: string, trips: Trip[] = []): Visit[] {
+  const at = (v: Visit) => whenOf(v, trips.find((t) => t.id === v.trip_id)).visited_on ?? ''
   return visits
     .filter((v) => v.place_id === placeId)
-    .sort((a, b) => (b.visited_on ?? '').localeCompare(a.visited_on ?? '') || a.id.localeCompare(b.id))
+    .sort((a, b) => at(b).localeCompare(at(a)) || a.id.localeCompare(b.id))
 }
 
 /** The years of some visits, as the database works them out for the place. */
-export function yearsOf(visits: Visit[]): number[] {
-  return [...new Set(visits.flatMap((v) => (v.visited_on ? [Number(v.visited_on.slice(0, 4))] : [])))].sort((a, b) => a - b)
+export function yearsOf(visits: Visit[], trips: Trip[] = []): number[] {
+  const dates = visits.map((v) => v.visited_on ?? trips.find((t) => t.id === v.trip_id)?.visited_on)
+  return [...new Set(dates.flatMap((d) => (d ? [Number(d.slice(0, 4))] : [])))].sort((a, b) => a - b)
 }
 
 /** 'Maya, Tom and 11 others'; blank when it wasn't said. */
@@ -104,7 +107,7 @@ export function parsePeople(text: string, known: string[]): string[] {
 }
 
 /** Names used before, the most common first. */
-export function knownPeople(visits: Visit[]): string[] {
+export function knownPeople(visits: Pick<Visit, 'people'>[]): string[] {
   const seen = new Map<string, number>()
   for (const n of visits.flatMap((v) => v.people ?? [])) seen.set(n, (seen.get(n) ?? 0) + 1)
   return [...seen].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n)

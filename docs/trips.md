@@ -1,6 +1,6 @@
 # Trips, visits and memories: the design (26 Dec 26)
 
-> **Approved by the owner, 26 Dec 26.** Step 1 (visits) is built; trips and memories are not. Screens: the "trips" row of the mock-ups linked in `docs/handover.md`. All examples are made up.
+> **Approved by the owner, 26 Dec 26.** Steps 1 (visits) and 2 (trips) are built; memories are not. Screens: the "trips" row of the mock-ups linked in `docs/handover.md`. All examples are made up.
 
 ## In plain words
 - A **place** is somewhere I've been, once, however many times I went. This is what I've already added.
@@ -26,7 +26,8 @@
 ## What happens to what's already there
 - Every place stays. Each year already typed on a place becomes a visit with that year.
 - Country ticks and their years don't change, and still count.
-- Making a trip starts from places already added: tap them in order.
+- Making a trip starts from places already added: tap them in order. If a place already has a visit from around then, the trip uses it, so nothing is counted twice.
+- Going back through a place on the same trip counts as being there once.
 
 ## Where it's stored
 **Recommended: a past trip is a row in the shared `trips` table (status `archived`), with new planner-only tables beside it.**
@@ -40,7 +41,7 @@ Either way every row is private to the owner, with the usual two-user check befo
 
 ## Building order
 1. **Built 26 Dec 26.** Visits: rough dates, previous visits, "about how many times".
-2. Trips: make one, the list by year, the trip page, the yellow dot and routes on the globe.
+2. **Built 26 Dec 26.** Trips: make one, the list by year, the trip page, the yellow dot and routes on the globe.
 3. Memories.
 
 The photo evenings can start after step 2.

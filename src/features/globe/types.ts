@@ -38,6 +38,18 @@ export interface Visit extends RoughDate {
   people: string[] | null
   others: number | null
   note: string | null
+  /** The trip it was on, and its place in the route. Both null before P006_trips.sql has been run. */
+  trip_id: string | null
+  trip_sort: number | null
+}
+
+/** A past trip: a row of `trips` with its `trip_details`. `visited_on` is when it started. */
+export interface Trip extends RoughDate {
+  id: string
+  name: string
+  purpose: string | null
+  people: string[] | null
+  others: number | null
 }
 
 /** One entry on the built-in countries list (table `list_items`). */

@@ -15,7 +15,7 @@
 - **Out of scope:** bookings, money tracking, photos.
 
 ## Direction (owner, 24 Dec 26): read this first
-> **The Planner and the Companion become one app.** Decided in principle; how and when is **not** worked out. Don't start merging, and don't build lists, stats or trips, until the owner has been through the why/what/how discussion (`docs/plan.md`). `docs/plan.md` has three lists (The Plan, Shiny Things, Refinement): new ideas go there, not straight into the app. Where the older sections below assume two apps or rule out bookings, this wins.
+> **The Planner and the Companion become one app.** Decided in principle; how and when is **not** worked out. Don't start merging, and don't build more lists, stats or trip *planning*, until the owner has been through the why/what/how discussion (`docs/plan.md`). Past trips were designed and approved separately (`docs/trips.md`, 26 Dec 26). `docs/plan.md` has three lists (The Plan, Shiny Things, Refinement): new ideas go there, not straight into the app. Where the older sections below assume two apps or rule out bookings, this wins.
 
 ## Priorities (changed 27 Nov 26)
 - **The Planner comes first.** The owner wants it running soon, mainly to **record things**: notes (restaurants, things to do, places, links) and where they've been.
@@ -44,9 +44,9 @@
 
 ## Shared database rules
 - **travel-app owns all migrations for shared tables** (`trips`, `trip_members`, `places`, `visits`, itinerary tables). Never create or change them from here. Write a change request in `supabase/requests/` and the owner applies it via travel-app.
-- **Planner-only tables:** the globe tables (`lists`, `list_items`, `log_places`, `log_visits`, `marks`, view `my_countries`), `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_globe.sql`, ...), run in the Supabase SQL editor **after** travel-app's migrations. (`ideas` was created by travel-app's `0001_core.sql` but is reserved for the Planner; from 27 Nov 26 the Planner owns its changes, e.g. `P002_notes.sql`.)
+- **Planner-only tables:** the globe tables (`lists`, `list_items`, `log_places`, `log_visits`, `trip_details`, `marks`, view `my_countries`), `idea_shares` and any future planner-only tables. Their SQL lives in `supabase/planner/` as numbered files (`P001_globe.sql`, ...), run in the Supabase SQL editor **after** travel-app's migrations. (`ideas` was created by travel-app's `0001_core.sql` but is reserved for the Planner; from 27 Nov 26 the Planner owns its changes, e.g. `P002_notes.sql`.)
 - Test SQL on a throwaway local Postgres with travel-app's migrations applied first, including a two-user RLS check, before asking the owner to run it. Every new table needs its own `grant ... to authenticated` (Supabase stopped opening new tables by itself on 30 Oct 26); don't let the test database grant by default.
-- The Planner may write to shared tables only for: **draft** trips (and their `trip_stops` and `places`), hand-over (`draft` → `active`), and visits on **archived past trips** (backfill). Once a trip is active, the Companion owns it.
+- The Planner may write to shared tables only for: **draft** trips (and their `trip_stops` and `places`), hand-over (`draft` → `active`), and **archived past trips** and their visits (backfill, through `save_trip`). Once a trip is active, the Companion owns it.
 - Same rules as the Companion: RLS on every table, uuid ids made on the phone, `created_at`, `updated_at`, `updated_by`, `deleted_at` on every row, soft deletes, last write wins.
 - **Notes (`ideas`) are private** unless shared to a trip with `shared_trip_id`; then members of that trip can read them (travel-app's 0001 design, accepted 27 Nov 26 instead of copy-on-share). Kinds: note, restaurant, activity, place, destination, link. Only a title is required; a pin can be added later and then the note shows on the globe.
 - The Supabase URL and anon key come from build settings (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), so a private copy can point at a different project. The service-role key never goes in the repo or the app.

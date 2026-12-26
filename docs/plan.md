@@ -20,7 +20,7 @@ Three lists, the same way as the owner's other apps:
 - The globe is the centrepiece.
 - Look: clean, polished, minimalist and modern. Darker mode with lighter, close-to-highlighter colours for buttons and border lines: green, yellow, blue, purple, pink.
 
-### Trips on the globe (Owner, not built)
+### Trips on the globe (Owner, built 26 Dec 26)
 - Link the places from one trip together, in a colour of their own, and be able to show all my trips in one go.
 - **The design is in `docs/trips.md`,** approved 26 Dec 26.
 - **Repeat visits (Owner, 26 Dec 26):** a place shows the latest visit, with "previous visits" underneath for all the others over the years.
@@ -107,7 +107,7 @@ Place first, which links to the reason for the trip, which then brings up who I 
 **Globe, still to do (Owner):**
 - Pins shrink to dots when zoomed out, and stadiums only show close in: **built 25 Dec 26.** Restaurants join them once they're a kind of place.
 - **Main page: built 25 Dec 26.** Coloured dots along the bottom on the phone, all the labels at once on the laptop; Globe | Map in the heading; cities and towns counted; pictures instead of words; one "+ Add" for countries, cities and places.
-- The **trips / routes** dot (yellow) comes with trips.
+- The **trips / routes** dot (yellow) is built.
 - The flat map is plain look only: the satellite pictures can't be reshaped to fit it.
 
 **Others:**

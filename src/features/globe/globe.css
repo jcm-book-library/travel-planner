@@ -239,6 +239,10 @@
   background: var(--unable);
 }
 
+.swatch-trips {
+  background: var(--trips);
+}
+
 .swatch-unesco {
   background: var(--unesco);
 }
@@ -602,4 +606,20 @@
     margin: 0;
     padding: 0 0 20px;
   }
+}
+
+.trip-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--trips);
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
