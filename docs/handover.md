@@ -7,12 +7,12 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Milestones 1 (shell), 2 (notes) and 3 (globe):** merged.
 - **City search:** merged.
 - **Globe colours, sidebar list, Insights tab:** merged, and `P003_next_trip.sql` has been run. The owner has filled in their countries and many cities, and likes it.
-- **Trips (step 2 of `docs/trips.md`):** built on branch `claude/pensive-fermi-52m28l`, not merged. **Needs `supabase/planner/P006_trips.sql`**; without it the Trips tab says so and everything else works. **Next:** memories (step 3), once the owner has tried trips. The photo evenings can start now.
+- **Trips (step 2 of `docs/trips.md`):** built on branch `claude/pensive-fermi-52m28l`, not merged. `P006_trips.sql` has been run; without it the Trips tab says so and everything else works. **Next:** memories (step 3), once the owner has tried trips. The photo evenings can start now.
 - **Main page, flat map, unable, shrinking pins:** merged 25 Dec 26, `P004_unable.sql` has been run, and the owner is happy with it on the iPhone.
 - **Focus on a tapped country, UNESCO sites:** merged 26 Dec 26, `S003_unesco.sql` has been run.
 - **Visits, and a smaller country card:** merged 26 Dec 26. The laptop then said "Couldn't load your places" because P005 did not open `log_visits` to the app. The owner ran the missing grant and it works; P005 now includes it.
 - **New tables need a `grant`:** since 30 Oct 26 Supabase doesn't open new tables to the app by itself. Every new planner table needs `grant select, insert, update on <table> to authenticated;`, and local test databases must not grant by default, or they hide it.
-- **Access to `trips`:** P006's check said "Not quite" on the live database (27 Dec 26). Most likely `trips` can't be written to; the owner was given a grant to run (CR-07). Confirm it said "Trips are ready". When testing SQL, open only what the live app is known to use.
+- **Access to `trips`:** the live app could read `trips` but not write to it. `P006_trips.sql` and the missing grant have both been run (27 Dec 26: "Trips are ready. Was missing: insert, update"). The other shared tables probably need the same (CR-07). When testing SQL, open only what the live app is known to use.
 - **Trips design:** `docs/trips.md`, seen and approved by the owner (26 Dec 26). The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
 - **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). All built except memories.
 - **People:** settled, a few names plus a number for the rest.
