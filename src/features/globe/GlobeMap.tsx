@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { UK_NATIONS } from '../../lib/countries'
 import type { Note } from '../notes/types'
 import { flatWorld, fromFlat, toFlat } from './flat'
+import { boxAround, routeLines, type Route } from '../trips/logic'
 import type { Layer } from './LayerDots'
 import { addStickers, PALETTES, type Palette } from './stickers'
 import type { LogPlace, Point, Site } from './types'
@@ -29,6 +30,7 @@ export interface GlobeHandle {
   showCountry: (code: string) => void
   showWorld: () => void
   showPoint: (p: Point) => void
+  showRoutes: () => void
 }
 
 interface Props {
@@ -49,6 +51,14 @@ interface Props {
   /** Ids of the sites I've seen, and the ones I want to. */
   seen?: ReadonlySet<string>
   wanted?: ReadonlySet<string>
+  /** Trips to draw, shown when their dot is picked. */
+  routes?: Route[]
+  /** The names along the way, on a trip's own map. */
+  stops?: Stop[]
+  /** The trips under a tap. */
+  onRoutes?: (ids: string[]) => void
+  /** A map of its own: it frames these, and doesn't move the main globe. */
+  only?: Point[]
   /** When set, a tap drops this pin instead of opening things. */
   pin?: Point | null
   onPin?: (p: Point, country: string | null) => void
@@ -59,6 +69,11 @@ interface Props {
   onSites?: (ids: string[]) => void
   /** Start here instead of where the globe was last. */
   start?: Point | null
+}
+
+export interface Stop extends Point {
+  id: string
+  label: string
 }
 
 interface Camera {
@@ -128,11 +143,11 @@ function flatBox([w, s, e, n]: [number, number, number, number]) {
 }
 
 /** Puts something in the middle of the clear space, as big as fits. */
-function frame(map: MapLibreMap, view: View) {
+function frame(map: MapLibreMap, view: View, duration = calm() ? 0 : 1200, roomy = false) {
   const clear = clearSpace(map)
-  const share = clear.width < 1000 ? 0.8 : 0.66 // room for the card in the corner
+  const share = roomy ? 0.6 : clear.width < 1000 ? 0.8 : 0.66 // room for names, or for the card in the corner
   const { lng, lat, span } = view
-  const move = { offset: [0, -clear.up] as [number, number], duration: calm() ? 0 : 1200 }
+  const move = { offset: [0, -clear.up] as [number, number], duration }
   if (isFlat(map)) {
     const box = flatBox(view.bounds ?? [lng - span / 2, Math.max(-89, lat - span / 2), lng + span / 2, Math.min(89, lat + span / 2)])
     const zoom = Math.log2((share * Math.min(clear.width / box.width, clear.height / box.height)) / 512)
@@ -161,12 +176,31 @@ const points = (rows: { id: string; lat: number | null; lng: number | null; name
 const placePoints = (places: LogPlace[], flat: boolean) => points(places.map((p) => ({ ...p, icon: p.kind })), flat)
 const notePoints = (notes: Note[], flat: boolean) =>
   points(notes.map((n) => ({ ...n, name: n.title, icon: 'note' })), flat)
+const NO_ROUTES: Route[] = []
+const NO_STOPS: Stop[] = []
+const routeShapes = (routes: Route[], flat: boolean) => ({
+  type: 'FeatureCollection' as const,
+  features: routes.map((r) => ({
+    type: 'Feature' as const,
+    geometry: { type: 'MultiLineString' as const, coordinates: routeLines(r.points).map((l) => (flat ? l.map(([lng, lat]) => toFlat(lng, lat)) : l)) },
+    properties: { id: r.id },
+  })),
+})
 const NONE: ReadonlySet<string> = new Set()
 const NO_SITES: Site[] = []
 const sitePoints = (sites: Site[], seen: ReadonlySet<string>, wanted: ReadonlySet<string>, flat: boolean) =>
   points(sites.map((s) => ({ ...s, icon: '', codes: `|${s.extra.countries.join('|')}|`, kind: seen.has(s.id) ? 'seen' : wanted.has(s.id) ? 'wanted' : 'other' })), flat)
 const pinPoint = (pin: Point | null | undefined, flat: boolean) =>
   points(pin ? [{ ...pin, id: 'pin', name: '', icon: '' }] : [], flat)
+
+/** A view of some routes, with the way between their stops. */
+function viewAround(...routes: Point[][]): View {
+  const [w, s, e, n] = boxAround(routes.flatMap((at) => [...at.map((p): [number, number] => [p.lng, p.lat]), ...routeLines(at).flat()]))
+  const lat = (s + n) / 2
+  // Two stops in one town still need some room around them.
+  const size: [number, number] = [Math.max(0.4, (e - w) * Math.cos((lat * Math.PI) / 180)), Math.max(0.4, n - s)]
+  return { lng: (w + e) / 2, lat, span: Math.max(...size), size, bounds: e - w < 0.4 || n - s < 0.4 || e > 180 ? undefined : [w, s, e, n] }
+}
 
 /** `share` of colour a over colour b. */
 function mix(a: string, b: string, share: number): string {
@@ -198,11 +232,13 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
   const sea = focus ? mix(p.sea, p.space, 0.5) : p.sea
   const focusColour = ['case', flag('unable'), p.unable, satellite ? '#ffffff' : p.ink] as never
   const byZoom = (far: number, close: number) => ['interpolate', ['linear'], ['zoom'], 1, far, 5, close] as never
-  const fadePlaces = layer && layer !== 'been' ? 0.25 : 1
+  const fadePlaces = layer && layer !== 'been' && layer !== 'trips' ? 0.25 : 1
   const siteState = (seen: unknown, wanted: unknown, other: unknown) => ['match', ['get', 'kind'], 'seen', seen, 'wanted', wanted, other]
   // Sites I haven't been to only show when their dot is picked, or in the country being looked at.
   const sitesHere = ['any', ...focused.map((c) => ['in', `|${c}|`, ['get', 'codes']])]
   const siteShown = ['case', sitesHere, 1, layer === 'unesco' ? siteState(1, 1, 0.8) : layer ? 0.25 : 1] as never
+  // Routes only show with their dot picked: all of them at once would be a tangle.
+  const routeShown = { visibility: (layer === 'trips' ? 'visible' : 'none') as 'visible' | 'none' }
   const pinLayer = (id: string, color: string) => ({
     id,
     type: 'symbol' as const,
@@ -253,6 +289,8 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
       places: { type: 'geojson', data: none },
       notes: { type: 'geojson', data: none },
       sites: { type: 'geojson', data: none },
+      routes: { type: 'geojson', data: none },
+      stops: { type: 'geojson', data: none },
       pin: { type: 'geojson', data: none },
     },
     layers: [
@@ -355,6 +393,21 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
           'circle-stroke-opacity': ['case', flag('again'), !layer || layer === 'next' ? 1 : 0, 0] as never,
         },
       },
+      {
+        // A dark edge keeps the yellow readable on green, on white and on the pictures.
+        id: 'route-edge',
+        type: 'line',
+        source: 'routes',
+        layout: { ...routeShown, 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#2b1f00', 'line-width': byZoom(2.6, 5.5), 'line-opacity': 0.8 },
+      },
+      {
+        id: 'routes',
+        type: 'line',
+        source: 'routes',
+        layout: { ...routeShown, 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': p.trips, 'line-width': byZoom(1.4, 3) },
+      },
       dotLayer('note-dots', 'notes', p.surface, p.want),
       dotLayer('place-dots', 'places', '#ffffff', '#0b1a11'),
       pinLayer('notes', p.ink),
@@ -421,6 +474,27 @@ function makeStyle(world: World, p: Palette, look: Look, flat: boolean, layer: L
         paint: { 'line-color': focusColour, 'line-width': byZoom(0.7, 2.4) },
       },
       {
+        id: 'stop-dots',
+        type: 'circle',
+        source: 'stops',
+        paint: { 'circle-radius': 6, 'circle-color': p.trips, 'circle-stroke-color': '#2b1f00', 'circle-stroke-width': 2 },
+      },
+      {
+        id: 'stop-names',
+        type: 'symbol',
+        source: 'stops',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['sans-serif'],
+          'text-size': 14,
+          'text-max-width': 9,
+          'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 0.9,
+          'text-justify': 'auto',
+        },
+        paint: { 'text-color': p.ink, 'text-halo-color': p.halo, 'text-halo-width': 1.6 },
+      },
+      {
         id: 'pin',
         type: 'circle',
         source: 'pin',
@@ -453,7 +527,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
   const [problem, setProblem] = useState<string | null>(null)
   const [tilesFailed, setTilesFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const { scheme, look, flat = false, layer = null, focus = null, been, want, next, unable, places, notes, pin, sites = NO_SITES, seen = NONE, wanted = NONE } = props
+  const { scheme, look, flat = false, layer = null, focus = null, been, want, next, unable, places, notes, pin, sites = NO_SITES, seen = NONE, wanted = NONE, routes = NO_ROUTES, stops = NO_STOPS } = props
   const picked = useRef(layer)
   picked.current = layer
 
@@ -471,7 +545,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
 
   useEffect(() => {
     if (!box.current || !world) return
-    const { start, onPin } = latest.current
+    const { start, onPin, only } = latest.current
     let map: MapLibreMap
     try {
       map = new MapLibreMap({
@@ -499,6 +573,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
     let gone = false
     // 'style.load' rather than 'load': 'load' also waits for satellite tiles, which may never come.
     map.once('style.load', async () => {
+      if (only?.length) frame(map, viewAround(only), 0, true) // the map only knows it's a globe by now
       await addStickers(map, PALETTES[scheme]).catch(() => {})
       if (!gone) setReady(map)
     })
@@ -508,7 +583,7 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
     map.on('moveend', () => {
       const { lng, lat } = map.getCenter()
       const center = flat ? fromFlat(lng, lat) : ([lng, lat] as [number, number])
-      if (!onPin && center) lastCamera = { center, level: levelZoom(map) }
+      if (!onPin && !only && center) lastCamera = { center, level: levelZoom(map) }
     })
 
     map.on('click', (e) => {
@@ -521,6 +596,13 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
         return
       }
       const at = countryAt(world, lng, lat)
+      if (now.onRoutes && now.layer === 'trips') {
+        const near = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], { layers: ['routes'] })
+        if (near.length) {
+          now.onRoutes([...new Set(near.map((f) => String(f.properties.id)))])
+          return
+        }
+      }
       if (!now.focus && levelZoom(map) < worldLevel(map) + 0.45) {
         const near = at ? world.shapes.features.find((f) => f.properties.code === at) : null
         const view = near && CONTINENTS[near.properties.continent]
@@ -565,9 +647,10 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
     setTilesFailed(false)
     const style = makeStyle(world, PALETTES[scheme], look, flat, layer, focus)
     ready.setLayerZoomRange('names', 2.2, look === 'satellite' ? 5 : 24)
+    for (const id of ['routes', 'route-edge']) ready.setLayoutProperty(id, 'visibility', layer === 'trips' ? 'visible' : 'none')
     for (const l of style.layers) {
       if (l.type === 'raster') ready.setLayoutProperty(l.id, 'visibility', look === 'satellite' ? 'visible' : 'none')
-      else if (['back', 'sea', 'veil', 'focus-glow', 'focus-line', 'countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots', 'site-dots', 'site-names'].includes(l.id)) {
+      else if (['back', 'sea', 'veil', 'focus-glow', 'focus-line', 'countries', 'borders', 'names', 'unable', 'dots', 'again', 'place-dots', 'site-dots', 'site-names', 'routes'].includes(l.id)) {
         if (/^(site|focus|veil)/.test(l.id) && 'filter' in l) ready.setFilter(l.id, l.filter)
         for (const [k, v] of Object.entries(l.paint ?? {})) ready.setPaintProperty(l.id, k as never, v as never)
       }
@@ -600,11 +683,17 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
     ready?.getSource<GeoJSONSource>('sites')?.setData(sitePoints(sites, seen, wanted, flat))
   }, [ready, sites, seen, wanted, flat])
   useEffect(() => {
+    ready?.getSource<GeoJSONSource>('routes')?.setData(routeShapes(routes, flat))
+  }, [ready, routes, flat])
+  useEffect(() => {
+    ready?.getSource<GeoJSONSource>('stops')?.setData(points(stops.map((s) => ({ ...s, name: s.label, icon: '' })), flat))
+  }, [ready, stops, flat])
+  useEffect(() => {
     ready?.getSource<GeoJSONSource>('pin')?.setData(pinPoint(pin, flat))
   }, [ready, pin, flat])
 
   // On the next frame, once the card is there to be measured.
-  const framed = (view: View) => requestAnimationFrame(() => mapRef.current && frame(mapRef.current, view))
+  const framed = (view: View, roomy = false) => requestAnimationFrame(() => mapRef.current && frame(mapRef.current, view, undefined, roomy))
 
   useImperativeHandle(
     ref,
@@ -615,6 +704,10 @@ const OneMap = forwardRef<GlobeHandle, Props & { scheme: 'dark' | 'light' }>(fun
       },
       showPoint: (p) => {
         framed({ ...p, span: 4 })
+      },
+      showRoutes: () => {
+        const lines = latest.current.routes?.map((r) => r.points).filter((at) => at.length) ?? []
+        if (lines.length) framed(viewAround(...lines), true)
       },
       showWorld: () => {
         const map = mapRef.current

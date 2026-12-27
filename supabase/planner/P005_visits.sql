@@ -1,10 +1,19 @@
 -- P005_visits: each time I was somewhere, with a date that can be rough.
--- Run after P004_unable.sql. Safe to run again. No place or tick is changed or removed:
+-- Run after P004_unable.sql. Safe to run again, until P006 has been run (it then stops by itself). No place or tick is changed or removed:
 -- every year already typed on a place becomes a visit with that year.
 --
 --   log_visits              one row per time I was at a place in log_places
 --   log_places.times_about  "been about 7 times", when the count comes before the dates
 --   log_places.years        now worked out from the visits, so the countries' years stay right
+
+-- P006 builds on this file and replaces parts of it, so running this one afterwards would undo them.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'log_visits' and column_name = 'trip_id') then
+    raise exception 'P006_trips.sql has already been run, so this file is not needed. Nothing was changed.';
+  end if;
+end $$;
 
 create table if not exists log_visits (
   id          uuid primary key default gen_random_uuid(),

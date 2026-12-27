@@ -192,7 +192,7 @@ describe('UNESCO sites', () => {
 
 describe('visits', () => {
   const visit = (id: string, visited_on: string | null, people: string[] | null = null, others: number | null = null): Visit => ({
-    id, place_id: 'p', visited_on, date_kind: visited_on ? 'day' : null, people, others, note: null,
+    id, place_id: 'p', visited_on, date_kind: visited_on ? 'day' : null, people, others, note: null, trip_id: null, trip_sort: null,
   })
   const visits = [visit('a', '1998-01-01', ['Maya']), visit('b', null), visit('c', '2022-09-03', ['Tom', 'Maya']), visit('d', '2022-01-01')]
   it('puts the latest first and the undated last', () => {

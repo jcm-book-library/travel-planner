@@ -1,0 +1,186 @@
+.trip-heading {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+
+.next-trip {
+  padding: 12px 14px;
+  border: 1px solid var(--next);
+  border-radius: 14px;
+}
+
+.next-trip strong {
+  color: var(--next);
+}
+
+.trip-list,
+.route-list,
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-list li + li {
+  margin-top: 10px;
+}
+
+.trip-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-list button > span:last-child > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.trip-list button .muted {
+  font-size: 0.92rem;
+}
+
+.route-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.route-thumb polyline {
+  fill: none;
+  stroke: var(--trips);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.route-thumb circle {
+  fill: #ffffff;
+  stroke: #0b0f14;
+  stroke-width: 1.5;
+}
+
+/* Stays in thumb's reach however long the list gets. */
+.trips-new {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  margin-top: 20px;
+}
+
+.route-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.route-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--trips);
+  color: #0b0f14;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.route-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.route-name > .small {
+  display: block;
+}
+
+.route-list li > button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.route-stops li > button {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 10px 0;
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: left;
+}
+
+.route-list + .field {
+  margin-top: 14px;
+}
+
+.pick-list {
+  max-height: 290px;
+  margin-bottom: 12px;
+  overflow-y: auto;
+}
+
+.trip-who {
+  margin-top: 20px;
+}
+
+.trip-map {
+  position: relative;
+  height: 44vh;
+  min-height: 260px;
+  margin: calc(-1 * max(20px, var(--safe-top))) calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
+  overflow: hidden;
+}
+
+.trip-map::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 48px;
+  background: linear-gradient(transparent, var(--space));
+  pointer-events: none;
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.people li {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--raised);
+}
+
+@media (min-width: 700px) {
+  .trip-map {
+    border-radius: 0 0 16px 16px;
+  }
+}

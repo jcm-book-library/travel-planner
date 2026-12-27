@@ -50,5 +50,10 @@ RLS: same as other trip tables (by `trip_members`).
 
 If the Companion's own model already has a city or stay level, extend that instead of adding a second one, and tell the owner the name so the Planner matches it.
 
+## CR-07: open the shared tables to signed-in people (27 Dec 26)
+- The app's sign-in role couldn't write to `trips` in the live database, so past trips couldn't be saved. It could read but not insert or update. The owner has run this (27 Dec 26): `grant select, insert, update on trips to authenticated;`
+- Please add that line to a migration, and do the same for **every** shared table (`trip_members`, `cities`, `days`, `places`, `items`, `visits` and the rest). Check them all in the live database: the Companion will probably hit the same wall on its first save.
+- Privacy still comes from the RLS policies; a grant only lets the app ask.
+
 ## Also: keeping the free project awake
 Free Supabase projects pause after 7 days with no activity. Proposed: a scheduled GitHub Action that makes one tiny read every 3 days. See the Planner's plan for options; the owner decides where it lives.

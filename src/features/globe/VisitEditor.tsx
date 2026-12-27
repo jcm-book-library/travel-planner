@@ -1,26 +1,31 @@
 import { useState } from 'react'
 import { formatWhen, parseWhen } from '../../lib/dates'
 import Sheet from '../notes/Sheet'
-import { parsePeople } from './logic'
-import type { Visit } from './types'
+import { stopsOf, tripsByYear } from '../trips/logic'
+import { peopleText } from './logic'
+import PeopleFields, { usePeople } from './PeopleFields'
+import type { Trip, Visit } from './types'
+import WhenField from './WhenField'
 
 interface Props {
   visit: Visit
   isNew: boolean
   placeName: string
-  /** Names used before, so nobody ends up spelt two ways. */
+  /** Names used before. */
   known: string[]
+  /** Null before P006_trips.sql has been run. */
+  trips: Trip[] | null
+  visits: Visit[]
   lockedReason: string | null
   onSave: (v: Visit) => Promise<void>
   onDelete: () => Promise<void>
   onClose: () => void
 }
 
-export default function VisitEditor({ visit, isNew, placeName, known, lockedReason, onSave, onDelete, onClose }: Props) {
+export default function VisitEditor({ visit, isNew, placeName, known, trips, visits, lockedReason, onSave, onDelete, onClose }: Props) {
   const [when, setWhen] = useState(visit.visited_on ? formatWhen(visit, true) : '')
-  const [people, setPeople] = useState((visit.people ?? []).join(', '))
-  const [others, setOthers] = useState(visit.others ? String(visit.others) : '')
-  const [alone, setAlone] = useState(visit.people !== null && !visit.people.length && !visit.others)
+  const who = usePeople(visit, known)
+  const [tripId, setTripId] = useState(visit.trip_id)
   const [note, setNote] = useState(visit.note ?? '')
   const [badDate, setBadDate] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -29,8 +34,7 @@ export default function VisitEditor({ visit, isNew, placeName, known, lockedReas
   const locked = lockedReason !== null || busy
 
   const date = parseWhen(when)
-  const names = parsePeople(people, known)
-  const suggested = known.filter((k) => !names.includes(k)).slice(0, 8)
+  const trip = trips?.find((t) => t.id === tripId)
 
   async function run(action: () => Promise<void>, failed: string) {
     setBusy(true)
@@ -47,14 +51,16 @@ export default function VisitEditor({ visit, isNew, placeName, known, lockedReas
   function save() {
     setBadDate(!date)
     if (!date) return
-    const rest = Number(others) || null
+    // Joining a trip puts it at the end of the route.
+    const sort = !tripId ? null : tripId === visit.trip_id ? visit.trip_sort : 1 + Math.max(0, ...stopsOf(visits, tripId).map((v) => v.trip_sort ?? 0))
     void run(
       () =>
         onSave({
           ...visit,
           ...date,
-          people: alone ? [] : names.length || rest ? names : null,
-          others: alone ? null : rest,
+          ...who.value,
+          trip_id: tripId,
+          trip_sort: sort,
           note: note.trim() || null,
         }),
       "Couldn't save that visit. Try again.",
@@ -75,80 +81,33 @@ export default function VisitEditor({ visit, isNew, placeName, known, lockedReas
       {lockedReason && <p role="status">{lockedReason}</p>}
 
       <fieldset className="plain" disabled={locked}>
-        <label htmlFor="visit-when">When</label>
-        <input
+        <WhenField
           id="visit-when"
-          className="field"
-          autoComplete="off"
-          placeholder="14 Mar 2017, Mar 2017, 2017 or about 1998"
-          aria-invalid={badDate && !date}
-          aria-describedby="visit-when-hint"
           value={when}
-          onChange={(e) => setWhen(e.target.value)}
+          bad={badDate}
+          blank={trip?.visited_on ? `Same as the trip: ${formatWhen(trip, true)}.` : undefined}
+          onChange={setWhen}
         />
-        <p id="visit-when-hint" className={badDate && !date ? 'error' : 'small muted'} role={badDate && !date ? 'alert' : undefined}>
-          {date
-            ? date.visited_on
-              ? formatWhen(date, true)
-              : 'As rough as you like. Leave it blank if you have no idea.'
-            : badDate
-              ? "Can't read that, or it hasn't happened yet. Try 14 Mar 2017, Mar 2017, 2017 or about 1998."
-              : 'Keep going, or try 14 Mar 2017, Mar 2017, 2017 or about 1998.'}
-        </p>
 
-        <label htmlFor="visit-people">Who with</label>
-        <input
-          id="visit-people"
-          className="field"
-          autoComplete="off"
-          autoCapitalize="words"
-          placeholder={alone ? 'On my own' : 'Names, with commas between'}
-          value={people}
-          onChange={(e) => {
-            setPeople(e.target.value)
-            setAlone(false)
-          }}
-        />
-        <div className="chips chips-wrap" role="group" aria-label="Who with">
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={alone}
-            onClick={() => {
-              setAlone(!alone)
-              setPeople('')
-              setOthers('')
-            }}
-          >
-            On my own
-          </button>
-          {suggested.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className="chip"
-              onClick={() => {
-                setPeople([...names, k].join(', '))
-                setAlone(false)
-              }}
-            >
-              + {k}
-            </button>
-          ))}
-        </div>
+        {trips && trips.length > 0 && (
+          <>
+            <label htmlFor="visit-trip">Trip</label>
+            <select id="visit-trip" className="field" value={tripId ?? ''} onChange={(e) => setTripId(e.target.value || null)}>
+              <option value="">Not on a trip</option>
+              {tripsByYear(trips).map((g) => (
+                <optgroup key={g.heading} label={g.heading}>
+                  {g.trips.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </>
+        )}
 
-        <label htmlFor="visit-others">And how many others?</label>
-        <input
-          id="visit-others"
-          className="field"
-          inputMode="numeric"
-          placeholder="e.g. 11 (optional)"
-          value={others}
-          onChange={(e) => {
-            setOthers(e.target.value.replace(/\D/g, '').slice(0, 4))
-            setAlone(false)
-          }}
-        />
+        <PeopleFields id="visit" who={who} known={known} placeholder={trip && peopleText(trip) ? `Same as the trip: ${peopleText(trip)}` : undefined} />
 
         <label htmlFor="visit-note">Note</label>
         <textarea id="visit-note" className="field" rows={4} value={note} onChange={(e) => setNote(e.target.value)} />

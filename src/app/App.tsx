@@ -23,7 +23,7 @@ export default function App() {
               <Route path="/" element={<Navigate to="/globe" replace />} />
               <Route path="/globe" element={<Suspense fallback={null}><GlobePage /></Suspense>} />
               <Route path="/notes" element={<NotesPage />} />
-              <Route path="/trips" element={<TripsPage />} />
+              <Route path="/trips/:id?" element={<TripsPage />} />
               <Route path="/insights" element={<InsightsPage />} />
               <Route path="*" element={<Navigate to="/globe" replace />} />
             </Routes>

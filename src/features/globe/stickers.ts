@@ -22,6 +22,7 @@ export interface Palette {
   next: string
   unable: string
   unesco: string
+  trips: string
   space: string
   ink: string
   halo: string
@@ -30,11 +31,11 @@ export interface Palette {
 
 export const PALETTES: Record<'dark' | 'light', Palette> = {
   dark: {
-    sea: '#143553', land: '#4a5665', border: '#0d1a27', been: '#3fc47a', want: '#4d9ff0', next: '#a582f5', unable: '#ff7b72', unesco: '#ff8ad1', space: '#05070a',
+    sea: '#143553', land: '#4a5665', border: '#0d1a27', been: '#3fc47a', want: '#4d9ff0', next: '#a582f5', unable: '#ff7b72', unesco: '#ff8ad1', trips: '#ffd84d', space: '#05070a',
     ink: '#e9edf2', halo: '#05070a', surface: '#10141a',
   },
   light: {
-    sea: '#b4d7ef', land: '#f6f4ee', border: '#8fa1b1', been: '#5fcb8e', want: '#6fb1f2', next: '#b294f2', unable: '#d43c36', unesco: '#c22a86', space: '#eef1f5',
+    sea: '#b4d7ef', land: '#f6f4ee', border: '#8fa1b1', been: '#5fcb8e', want: '#6fb1f2', next: '#b294f2', unable: '#d43c36', unesco: '#c22a86', trips: '#ffd84d', space: '#eef1f5',
     ink: '#16202b', halo: '#ffffff', surface: '#ffffff',
   },
 }
