@@ -12,6 +12,7 @@ Start a new session by reading `CLAUDE.md`, then `docs/plan.md`, then this file.
 - **Focus on a tapped country, UNESCO sites:** merged 26 Dec 26, `S003_unesco.sql` has been run.
 - **Visits, and a smaller country card:** merged 26 Dec 26. The laptop then said "Couldn't load your places" because P005 did not open `log_visits` to the app. The owner ran the missing grant and it works; P005 now includes it.
 - **New tables need a `grant`:** since 30 Oct 26 Supabase doesn't open new tables to the app by itself. Every new planner table needs `grant select, insert, update on <table> to authenticated;`, and local test databases must not grant by default, or they hide it.
+- **Access to `trips`:** P006's check said "Not quite" on the live database (27 Dec 26). Most likely `trips` can't be written to; the owner was given a grant to run (CR-07). Confirm it said "Trips are ready". When testing SQL, open only what the live app is known to use.
 - **Trips design:** `docs/trips.md`, seen and approved by the owner (26 Dec 26). The owner has a much-visited city to try it with in the live app; keep its name out of this public repo.
 - **Mock-ups** of the main page and trips: https://claude.ai/artifact/THTXxsenbNiWG2TJTzK5U7 (private to the owner, made-up data). All built except memories.
 - **People:** settled, a few names plus a number for the rest.

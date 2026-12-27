@@ -123,17 +123,8 @@ grant execute on function clear_trip_stops(uuid, uuid[]),
 
 notify pgrst, 'reload schema';
 
--- Checks that the app can reach everything it needs.
-select case
-  when has_table_privilege('authenticated', 'trip_details', 'select')
-   and has_table_privilege('authenticated', 'trip_details', 'insert')
-   and has_table_privilege('authenticated', 'trip_details', 'update')
-   and has_table_privilege('authenticated', 'log_visits', 'select')
-   and has_table_privilege('authenticated', 'log_visits', 'insert')
-   and has_table_privilege('authenticated', 'log_visits', 'update')
-   and has_table_privilege('authenticated', 'trips', 'select')
-   and has_table_privilege('authenticated', 'trips', 'insert')
-   and has_table_privilege('authenticated', 'trips', 'update')
-  then 'Trips are ready'
-  else 'Not quite: send this to Claude'
-end as result;
+-- Checks that the app can reach everything it needs, and names anything it can't.
+-- `trips` belongs to travel-app, so this file doesn't open it (CR-07 in supabase/requests/for-travel-app.md).
+select coalesce('Not quite, send this to Claude. Missing: ' || string_agg(t || ' ' || p, ', '), 'Trips are ready') as result
+  from unnest(array['trips', 'trip_details', 'log_visits']) t, unnest(array['select', 'insert', 'update']) p
+ where not has_table_privilege('authenticated', t, p);
